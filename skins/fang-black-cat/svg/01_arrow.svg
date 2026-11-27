@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <!-- Flat silhouette for clean die-cut sticker halo -->
+    <g id="silhouette">
+      <path d="M 34 22 L 66 184 L 103 152 L 138 222 L 166 206 L 131 136 L 176 123 Z"/>
+      <!-- Curved wide-base ears growing organically from skull -->
+      <path d="M 134 62 C 142 38 158 24 167 27 C 175 30 179 49 178 65 Z"/>
+      <path d="M 186 73 C 204 65 224 66 229 74 C 234 83 221 104 205 113 Z"/>
+      <ellipse cx="168" cy="94" rx="44" ry="37" transform="rotate(24 168 94)"/>
+      <!-- Compact curved sitting body -->
+      <path d="M 140 124 C 134 150 140 188 156 204 C 171 217 194 211 201 193 C 208 175 203 142 190 123 Z"/>
+      <!-- Sleek upturned tail -->
+      <path d="M 192 196 C 216 196 230 177 227 154 C 226 146 215 147 216 156 C 217 170 208 182 191 182 Z"/>
+      <!-- Whiskers: 2 top-left, 3 bottom-right -->
+      <path d="M 125 65 Q 112 58 103 57" fill="none"/>
+      <path d="M 121 75 Q 109 71 99 72" fill="none"/>
+      <path d="M 205 114 Q 217 118 226 124" fill="none"/>
+      <path d="M 200 123 Q 212 129 220 137" fill="none"/>
+      <path d="M 194 131 Q 204 139 210 148" fill="none"/>
+    </g>
+  </defs>
+
+  <!-- Subtle delicate sticker rim + warm cream cushion -->
+  <use href="#silhouette" fill="#DDD2BF" stroke="#DDD2BF" stroke-width="17" stroke-linejoin="round" stroke-linecap="round"/>
+  <use href="#silhouette" fill="#FAF4E6" stroke="#FAF4E6" stroke-width="14.5" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- Tail & Sitting Body -->
+  <path d="M 192 196 C 216 196 230 177 227 154 C 226 146 215 147 216 156 C 217 170 208 182 191 182 Z"
+        fill="#252221" stroke="#252221" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M 140 124 C 134 150 140 188 156 204 C 171 217 194 211 201 193 C 208 175 203 142 190 123 Z"
+        fill="#252221"/>
+  <!-- Curved cream hip crease -->
+  <path d="M 164 191 C 173 181 188 182 194 192" fill="none" stroke="#F8EDD6" stroke-width="2.6" stroke-linecap="round"/>
+
+  <!-- Whiskers (2 left, 3 right matching ref_01) -->
+  <g stroke="#252221" stroke-width="4.4" stroke-linecap="round" fill="none">
+    <path d="M 125 65 Q 112 58 103 57"/>
+    <path d="M 121 75 Q 109 71 99 72"/>
+    <path d="M 205 114 Q 217 118 226 124"/>
+    <path d="M 200 123 Q 212 129 220 137"/>
+    <path d="M 194 131 Q 204 139 210 148"/>
+  </g>
+
+  <!-- Crisp Cream Pointer Arrow -->
+  <path d="M 34 22 L 66 184 L 103 152 L 138 222 L 166 206 L 131 136 L 176 123 Z"
+        fill="#F8EDD6" stroke="#252221" stroke-width="6.8" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- Organic Curved Cat Ears -->
+  <path d="M 134 62 C 142 38 158 24 167 27 C 175 30 179 49 178 65 Z" fill="#252221"/>
+  <path d="M 144 58 C 149 44 159 35 164 37 C 169 39 171 51 170 61 Z" fill="#E87C6A"/>
+
+  <path d="M 186 73 C 204 65 224 66 229 74 C 234 83 221 104 205 113 Z" fill="#252221"/>
+  <path d="M 194 78 C 206 73 218 74 221 79 C 223 84 216 96 206 103 Z" fill="#E87C6A"/>
+
+  <!-- Round Cat Head -->
+  <ellipse cx="168" cy="94" rx="44" ry="37" transform="rotate(24 168 94)" fill="#252221"/>
+
+  <!-- Fierce V-angled Squint Eyes with narrow pupils -->
+  <g transform="rotate(24 168 94)">
+    <!-- Left eye slanted sharply inward -->
+    <path d="M 134 79 L 160 91 C 154 106 132 99 134 79 Z" fill="#FAF3E0"/>
+    <ellipse cx="146" cy="89" rx="3.4" ry="6.2" transform="rotate(14 146 89)" fill="#252221"/>
+    <!-- Right eye slanted slightly inward -->
+    <path d="M 171 91 L 201 87 C 199 105 173 107 171 91 Z" fill="#FAF3E0"/>
+    <ellipse cx="183" cy="94" rx="3.5" ry="6.2" transform="rotate(-6 183 94)" fill="#252221"/>
+  </g>
+
+  <!-- Continuous jagged cream biting mouth + 2 sharp fangs clamping into arrow -->
+  <path d="M 127 89 L 122 103 L 134 100 L 137 111 L 146 104 L 148 118 L 163 108 L 154 96 Z"
+        fill="#FAF3E0" stroke="#252221" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- Dark upper gum line seamlessly merging into cat cheek -->
+  <path d="M 126 88 Q 145 96 164 106 L 156 91 Z" fill="#252221"/>
+
+  <!-- Compact clenched black paw hugging right edge of arrow stem -->
+  <g>
+    <path d="M 164 134 C 148 127 134 134 135 147 C 136 160 148 168 164 164"
+          fill="#252221" stroke="#F8EDD6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- 3 little curled fingers gripping shaft -->
+    <path d="M 137 142 Q 146 141 151 144 M 138 151 Q 147 150 152 153 M 143 160 Q 150 160 155 161"
+          fill="none" stroke="#F8EDD6" stroke-width="2.3" stroke-linecap="round"/>
+  </g>
+</svg>

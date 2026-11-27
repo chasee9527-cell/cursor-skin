@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <g id="silhouette">
+      <!-- Tall clean upward arrow balanced directly on top of upturned cat head! -->
+      <path d="M 128 22 L 164 62 L 144 62 L 144 114 L 112 114 L 112 62 L 92 62 Z"/>
+      <!-- Upturned head looking STRAIGHT UP: ears stick horizontally out left & right -->
+      <path d="M 90 124 C 72 121 62 126 64 136 C 66 146 78 156 88 160 Z"/>
+      <path d="M 166 124 C 184 121 194 126 192 136 C 190 146 178 156 168 160 Z"/>
+      <ellipse cx="128" cy="148" rx="49" ry="37"/>
+      <!-- Compact cute symmetrical sitting body + bottom paws -->
+      <path d="M 90 176 C 80 198 84 226 100 230 L 156 230 C 172 226 176 198 166 176 Z"/>
+      <!-- Curled tail right -->
+      <path d="M 162 218 C 196 220 212 198 206 174 C 203 164 191 166 193 176 C 195 192 184 204 160 204 Z"/>
+      <!-- 3 whiskers left, 3 right -->
+      <path d="M 80 156 Q 66 156 54 162" fill="none"/>
+      <path d="M 82 166 Q 68 170 58 178" fill="none"/>
+      <path d="M 86 175 Q 74 182 66 191" fill="none"/>
+      <path d="M 176 156 Q 190 156 202 162" fill="none"/>
+      <path d="M 174 166 Q 188 170 198 178" fill="none"/>
+      <path d="M 170 175 Q 182 182 190 191" fill="none"/>
+    </g>
+  </defs>
+
+  <!-- Subtle delicate sticker rim + warm cream cushion -->
+  <use href="#silhouette" fill="#DDD2BF" stroke="#DDD2BF" stroke-width="15.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <use href="#silhouette" fill="#FAF4E6" stroke="#FAF4E6" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- 2 bold tapered emphasis wedges on EACH side of upward arrow (exact ref_15!) -->
+  <g fill="#252221">
+    <polygon points="82,76 88,71 100,85 95,89"/>
+    <polygon points="74,94 77,86 95,93 93,99"/>
+    <polygon points="174,76 168,71 156,85 161,89"/>
+    <polygon points="182,94 179,86 161,93 163,99"/>
+  </g>
+
+  <!-- Upward Cream Arrow balanced on cat's upturned forehead/nose -->
+  <path d="M 128 22 L 164 62 L 144 62 L 144 114 L 112 114 L 112 62 L 92 62 Z"
+        fill="#F8EDD6" stroke="#252221" stroke-width="6.4" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- Tail & Symmetrical Compact Sitting Body -->
+  <path d="M 162 218 C 196 220 212 198 206 174 C 203 164 191 166 193 176 C 195 192 184 204 160 204 Z" fill="#252221"/>
+  <path d="M 90 176 C 80 198 84 226 100 230 L 156 230 C 172 226 176 198 166 176 Z" fill="#252221"/>
+  <!-- Sitting front/hind foot lines -->
+  <path d="M 110 202 L 112 228 M 146 202 L 144 228" fill="none" stroke="#FAF4E6" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M 92 229 L 94 222 M 100 230 L 101 223 M 120 230 L 120 223 M 136 230 L 136 223 M 155 230 L 154 223 M 164 229 L 162 222"
+        fill="none" stroke="#FAF4E6" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- 3 whiskers each side -->
+  <g stroke="#252221" stroke-width="3.8" stroke-linecap="round" fill="none">
+    <path d="M 80 156 Q 66 156 54 162"/>
+    <path d="M 82 166 Q 68 170 58 178"/>
+    <path d="M 86 175 Q 74 182 66 191"/>
+    <path d="M 176 156 Q 190 156 202 162"/>
+    <path d="M 174 166 Q 188 170 198 178"/>
+    <path d="M 170 175 Q 182 182 190 191"/>
+  </g>
+
+  <!-- Horizontally splayed ears of sky-gazing upturned head (exact ref_15!) -->
+  <path d="M 90 124 C 72 121 62 126 64 136 C 66 146 78 156 88 160 Z" fill="#252221"/>
+  <path d="M 86 129 C 75 127 69 131 70 137 C 71 143 80 149 86 152 Z" fill="#E87C6A"/>
+
+  <path d="M 166 124 C 184 121 194 126 192 136 C 190 146 178 156 168 160 Z" fill="#252221"/>
+  <path d="M 170 129 C 181 127 187 131 186 137 C 185 143 176 149 170 152 Z" fill="#E87C6A"/>
+
+  <!-- Round upturned head -->
+  <ellipse cx="128" cy="148" rx="48" ry="37" fill="#252221"/>
+
+  <!-- Big upturned eyes pinned high at top of face staring STRAIGHT UP at the arrow! -->
+  <ellipse cx="107" cy="130" rx="15" ry="11" transform="rotate(-24 107 130)" fill="#FAF3E0"/>
+  <ellipse cx="110" cy="123" rx="3.4" ry="5.5" fill="#252221"/>
+
+  <ellipse cx="149" cy="130" rx="15" ry="11" transform="rotate(24 149 130)" fill="#FAF3E0"/>
+  <ellipse cx="146" cy="123" rx="3.4" ry="5.5" fill="#252221"/>
+
+  <!-- Cute little upward-pointing nose highlight touching arrow base -->
+  <polygon points="121,114 135,114 128,120" fill="#FAF3E0"/>
+
+  <!-- Prominent 2-fang mouth right in the middle of the upturned face! -->
+  <path d="M 113 144 L 117 161 L 128 150 L 139 161 L 143 144 Q 128 146 113 144 Z" fill="#FAF3E0"/>
+</svg>

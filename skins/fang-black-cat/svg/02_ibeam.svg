@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <!-- Only the cat gets the crisp thin dark sticker outline matching Slide 4 / ref_02 -->
+    <g id="cat-silhouette">
+      <!-- Outstretched left paw -->
+      <ellipse cx="56" cy="147" rx="16" ry="13" transform="rotate(-12 56 147)"/>
+      <path d="M 56 138 L 96 138 L 96 160 L 56 158 Z"/>
+      <!-- Low left ear angled strongly left -->
+      <path d="M 70 124 C 65 110 71 101 80 101 C 88 101 97 109 101 116 Z"/>
+      <!-- Taller rounded-triangle right ear -->
+      <path d="M 94 106 C 95 78 106 67 115 70 C 125 73 134 90 135 106 Z"/>
+      <!-- Head -->
+      <ellipse cx="110" cy="127" rx="33" ry="25" transform="rotate(-14 110 127)"/>
+      <!-- Smooth arched lying loaf back -->
+      <path d="M 88 148 C 108 112 146 92 184 96 C 216 100 228 124 227 147 C 226 165 208 170 174 170 L 100 170 C 86 170 81 160 88 148 Z"/>
+      <!-- Sleek tail curving around right rump and resting flat along bottom-right -->
+      <path d="M 218 134 C 239 140 245 162 234 174 C 222 185 186 184 178 174 C 174 168 183 161 196 163 C 212 166 226 164 225 153 C 224 146 218 143 213 141 Z"/>
+    </g>
+  </defs>
+
+  <!-- Independent crisp I-Beam on the left with generous gap before paw -->
+  <g id="ibeam">
+    <path d="M 12 84 H 28 M 12 178 H 28 M 20 84 V 178"
+          fill="none" stroke="#FAF4E6" stroke-width="8.5" stroke-linecap="square" opacity="0.5"/>
+    <path d="M 12 84 H 28 M 12 178 H 28 M 20 84 V 178"
+          fill="none" stroke="#252221" stroke-width="5.6" stroke-linecap="square"/>
+  </g>
+
+  <!-- Crisp delicate sticker hairline around cat (exact Slide 4 style) -->
+  <use href="#cat-silhouette" fill="#46403B" stroke="#46403B" stroke-width="13.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <use href="#cat-silhouette" fill="#FAF4E6" stroke="#FAF4E6" stroke-width="10.8" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- Lying body & flat curled tail -->
+  <path d="M 214 134 C 239 140 245 162 234 174 C 222 185 186 184 178 174 C 174 168 183 161 196 163 C 212 166 226 164 225 153 C 224 146 218 143 213 141 Z"
+        fill="#252221"/>
+  <path d="M 88 148 C 108 112 146 92 184 96 C 216 100 228 124 227 147 C 226 165 208 170 174 170 L 100 170 C 86 170 81 160 88 148 Z"
+        fill="#252221"/>
+  <!-- Tail separation curve -->
+  <path d="M 217 137 C 226 148 224 162 206 167 C 194 170 183 168 182 173"
+        fill="none" stroke="#FAF4E6" stroke-width="2.2" stroke-linecap="round"/>
+
+  <!-- Outstretched left arm & paw pads facing outward -->
+  <path d="M 94 139 L 58 135 C 45 135 40 144 43 152 C 45 160 54 162 68 160 L 98 157 Z" fill="#252221"/>
+  <ellipse cx="58" cy="149" rx="6.5" ry="5.4" transform="rotate(-12 58 149)" fill="#E87C6A"/>
+  <circle cx="46.5" cy="150" r="2.5" fill="#E87C6A"/>
+  <circle cx="46.5" cy="142.5" r="2.6" fill="#E87C6A"/>
+  <circle cx="52" cy="137.8" r="2.6" fill="#E87C6A"/>
+  <circle cx="58.8" cy="138.2" r="2.5" fill="#E87C6A"/>
+
+  <!-- Organic rounded-tip triangular ears matching ref_02 -->
+  <path d="M 70 124 C 65 110 71 101 80 101 C 88 101 97 109 101 116 Z" fill="#252221"/>
+  <path d="M 77 120 C 74 111 78 106 83 106 C 88 106 94 111 96 116 Z" fill="#E87C6A"/>
+
+  <path d="M 94 106 C 95 78 106 67 115 70 C 125 73 134 90 135 106 Z" fill="#252221"/>
+  <path d="M 102 102 C 103 84 110 77 115 79 C 121 81 127 92 127 102 Z" fill="#E87C6A"/>
+
+  <!-- Head -->
+  <ellipse cx="110" cy="127" rx="33" ry="25" transform="rotate(-14 110 127)" fill="#252221"/>
+
+  <!-- Focused half-lidded eyes + tiny nose dot + tiny 2 fangs -->
+  <g transform="rotate(-14 110 127)">
+    <path d="M 85 123 L 105 125 C 103 137 86 135 85 123 Z" fill="#FAF3E0"/>
+    <ellipse cx="93" cy="128" rx="3.0" ry="4.4" fill="#252221"/>
+    <path d="M 113 124 L 134 120 C 133 134 114 136 113 124 Z" fill="#FAF3E0"/>
+    <ellipse cx="121" cy="127" rx="3.1" ry="4.5" fill="#252221"/>
+    <!-- Tiny nose speck -->
+    <ellipse cx="109" cy="134.5" rx="2.8" ry="1.8" fill="#FAF3E0"/>
+    <!-- Mouth + 2 tiny fangs -->
+    <path d="M 102 141 Q 109 137 116 141" fill="none" stroke="#FAF3E0" stroke-width="1.9" stroke-linecap="round"/>
+    <polygon points="103.5,141 106,146.5 108.5,141" fill="#FAF3E0"/>
+    <polygon points="110.5,141 113,146.5 115.5,141" fill="#FAF3E0"/>
+  </g>
+
+  <!-- Delicate cream whiskers inside cheeks -->
+  <g stroke="#F8EDD6" stroke-width="1.9" stroke-linecap="round" fill="none">
+    <path d="M 89 140 Q 82 142 76 146"/>
+    <path d="M 91 145 Q 84 148 79 152"/>
+    <path d="M 134 123 Q 143 118 152 117"/>
+    <path d="M 136 129 Q 146 125 155 126"/>
+  </g>
+
+  <!-- Internal anatomical creases matching ref_02 exactly: shoulder curve, tucked paw, hind haunch -->
+  <!-- Shoulder/chest curve ) -->
+  <path d="M 156 128 C 164 138 164 152 155 161" fill="none" stroke="#F8EDD6" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- Tucked front paw -->
+  <path d="M 140 148 C 122 152 104 160 104 168 C 104 174 122 175 144 168"
+        fill="#252221" stroke="#F8EDD6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 111 172 L 113 165 M 118 172 L 120 165" fill="none" stroke="#F8EDD6" stroke-width="2" stroke-linecap="round"/>
+  <!-- Hind haunch curve ( + back foot -->
+  <path d="M 190 123 C 176 128 171 143 175 154" fill="none" stroke="#F8EDD6" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M 206 155 C 186 153 166 158 164 167 C 163 172 175 174 190 172"
+        fill="#252221" stroke="#F8EDD6" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M 171 171 L 172 164 M 178 171 L 179 164" fill="none" stroke="#F8EDD6" stroke-width="2" stroke-linecap="round"/>
+</svg>

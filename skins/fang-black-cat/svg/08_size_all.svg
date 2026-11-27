@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <g id="silhouette">
+      <!-- Bold symmetrical 4-way cross arrow IN FRONT -->
+      <path d="M 134 74 L 176 116 L 152 116 L 152 138 L 176 138 L 176 114 L 220 156 L 176 198 L 176 174 L 152 174 L 152 198 L 176 198 L 134 238 L 92 198 L 116 198 L 116 174 L 92 174 L 92 198 L 48 156 L 92 114 L 92 138 L 116 138 L 116 116 L 92 116 Z"/>
+      <!-- Cat hugging directly BEHIND the 4-way cross, head tilted -20° at top-left! -->
+      <path d="M 52 84 C 42 64 44 48 53 46 C 63 44 78 52 88 63 Z"/>
+      <path d="M 96 54 C 102 28 114 16 124 19 C 133 22 139 40 139 58 Z"/>
+      <ellipse cx="102" cy="76" rx="44" ry="34" transform="rotate(-20 102 76)"/>
+      <!-- Plump cat torso behind cross + little sitting foot bottom-left -->
+      <path d="M 64 114 C 58 156 68 206 96 226 C 104 230 116 224 116 212 L 178 188 C 190 158 184 112 150 94 Z"/>
+      <!-- Tail bottom-left -->
+      <path d="M 78 214 C 48 216 32 198 38 176 C 41 168 53 170 52 179 C 51 193 62 201 82 200 Z"/>
+      <!-- Whiskers: 2 left, 2 right -->
+      <path d="M 62 104 Q 48 106 39 112" fill="none"/>
+      <path d="M 66 114 Q 53 118 44 126" fill="none"/>
+      <path d="M 145 70 Q 158 64 168 63" fill="none"/>
+      <path d="M 149 80 Q 162 77 172 78" fill="none"/>
+    </g>
+  </defs>
+
+  <!-- Subtle delicate sticker rim + warm cream cushion -->
+  <use href="#silhouette" fill="#DDD2BF" stroke="#DDD2BF" stroke-width="16" stroke-linejoin="round" stroke-linecap="round"/>
+  <use href="#silhouette" fill="#FAF4E6" stroke="#FAF4E6" stroke-width="13.5" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- Tail bottom-left -->
+  <path d="M 78 214 C 48 216 32 198 38 176 C 41 168 53 170 52 179 C 51 193 62 201 82 200 Z" fill="#252221"/>
+
+  <!-- Cat body BEHIND the 4-way cross + little sitting foot peeking bottom-left! -->
+  <path d="M 64 114 C 58 156 68 206 96 226 C 106 232 120 226 118 210 L 178 188 C 190 158 184 112 150 94 Z" fill="#252221"/>
+  <!-- Tiny toe notches on bottom-left sitting foot -->
+  <path d="M 96 226 L 97 219 M 104 227 L 104 220 M 112 225 L 111 218"
+        fill="none" stroke="#FAF4E6" stroke-width="2.1" stroke-linecap="round"/>
+
+  <!-- Whiskers -->
+  <g stroke="#252221" stroke-width="4.2" stroke-linecap="round" fill="none">
+    <path d="M 62 104 Q 48 106 39 112"/>
+    <path d="M 66 114 Q 53 118 44 126"/>
+    <path d="M 145 70 Q 158 64 168 63"/>
+    <path d="M 149 80 Q 162 77 172 78"/>
+  </g>
+
+  <!-- Wide-set curved ears & head tilted -20° -->
+  <path d="M 52 84 C 42 64 44 48 53 46 C 63 44 78 52 88 63 Z" fill="#252221"/>
+  <path d="M 58 78 C 51 65 52 55 58 54 C 65 52 74 58 81 66 Z" fill="#E87C6A"/>
+
+  <path d="M 96 54 C 102 28 114 16 124 19 C 133 22 139 40 139 58 Z" fill="#252221"/>
+  <path d="M 104 51 C 108 34 116 27 122 29 C 127 31 131 42 131 53 Z" fill="#E87C6A"/>
+
+  <ellipse cx="102" cy="76" rx="44" ry="34" transform="rotate(-20 102 76)" fill="#252221"/>
+
+  <!-- Fierce V-squint eyes + cute open 2-fang mouth -->
+  <g transform="rotate(-20 102 76)">
+    <path d="M 68 73 L 98 76 C 95 92 70 91 68 73 Z" fill="#FAF3E0"/>
+    <ellipse cx="86" cy="81" rx="3.4" ry="5.6" fill="#252221"/>
+    <path d="M 134 65 L 108 76 C 114 90 136 84 134 65 Z" fill="#FAF3E0"/>
+    <ellipse cx="122" cy="75" rx="3.4" ry="5.6" fill="#252221"/>
+    <!-- Fangs -->
+    <path d="M 90 93 L 94 108 L 102 98 L 110 108 L 116 94 Q 103 92 90 93 Z" fill="#FAF3E0"/>
+  </g>
+
+  <!-- Symmetrical 4-Way Cross Arrow IN FRONT (all 4 arrowheads crystal clear!) -->
+  <path d="M 134 74 L 176 116 L 152 116 L 152 138 L 176 138 L 176 114 L 220 156 L 176 198 L 176 174 L 152 174 L 152 198 L 176 198 L 134 238 L 92 198 L 116 198 L 116 174 L 92 174 L 92 198 L 48 156 L 92 114 L 92 138 L 116 138 L 116 116 L 92 116 Z"
+        fill="#F8EDD6" stroke="#252221" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- Two paws hugging IN FRONT of the upper-left & upper-right sides of the top arrowhead! -->
+  <g>
+    <path d="M 78 134 C 66 116 96 103 108 118 C 117 129 90 148 78 134 Z"
+          fill="#252221" stroke="#FAF4E6" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M 90 138 L 89 130 M 99 134 L 98 126" fill="none" stroke="#FAF4E6" stroke-width="2.2" stroke-linecap="round"/>
+
+    <path d="M 164 128 C 162 110 192 106 196 124 C 199 138 167 143 164 128 Z"
+          fill="#252221" stroke="#FAF4E6" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M 174 136 L 175 128 M 184 135 L 184 127" fill="none" stroke="#FAF4E6" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+</svg>

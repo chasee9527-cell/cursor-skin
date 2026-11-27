@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <g id="silhouette">
+      <!-- Compact pointer arrow at bottom-left -->
+      <path d="M 46 116 L 64 206 L 86 184 L 106 218 L 124 206 L 104 172 L 130 162 Z"/>
+      <!-- Cat head tilted strongly UP-RIGHT (-26°) looking at big coral '?' -->
+      <path d="M 60 116 C 48 96 48 80 57 78 C 67 76 82 84 91 96 Z"/>
+      <path d="M 100 84 C 104 56 116 42 126 46 C 136 50 144 68 145 86 Z"/>
+      <ellipse cx="114" cy="108" rx="44" ry="36" transform="rotate(-26 114 108)"/>
+      <!-- Sitting body with 2 hind feet + curled tail bottom-right -->
+      <path d="M 88 136 C 82 174 84 218 102 226 L 154 226 C 170 218 172 174 156 136 Z"/>
+      <path d="M 156 214 C 188 216 204 192 198 162 C 195 150 182 152 184 164 C 186 184 176 198 154 198 Z"/>
+      <!-- 2 whiskers right cheek -->
+      <path d="M 156 108 Q 169 105 180 107" fill="none"/>
+      <path d="M 155 118 Q 168 119 178 125" fill="none"/>
+      <!-- Compact chunky coral '?' floating top-right -->
+      <path d="M 158 46 C 158 26 198 24 198 46 C 198 58 180 60 180 73" fill="none" stroke-width="22" stroke-linecap="round"/>
+      <circle cx="180" cy="90" r="10.5"/>
+    </g>
+  </defs>
+
+  <!-- Subtle delicate sticker rim + warm cream cushion -->
+  <use href="#silhouette" fill="#DDD2BF" stroke="#DDD2BF" stroke-width="15.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <use href="#silhouette" fill="#FAF4E6" stroke="#FAF4E6" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- 3 bold tapered emphasis wedges TOP-LEFT (exact ref_13!) -->
+  <g fill="#252221">
+    <polygon points="88,26 96,26 96,46 90,46"/>
+    <polygon points="66,38 73,32 84,50 78,54"/>
+    <polygon points="52,58 56,49 74,60 70,66"/>
+  </g>
+
+  <!-- Tail & Sitting Cat Body -->
+  <path d="M 156 214 C 188 216 204 192 198 162 C 195 150 182 152 184 164 C 186 184 176 198 154 198 Z" fill="#252221"/>
+  <path d="M 88 136 C 82 174 84 218 102 226 L 154 226 C 170 218 172 174 156 136 Z" fill="#252221"/>
+  <!-- Cute sitting leg/foot creases -->
+  <path d="M 134 224 C 136 204 152 200 162 212" fill="none" stroke="#FAF4E6" stroke-width="2.3" stroke-linecap="round"/>
+  <path d="M 94 226 L 95 219 M 102 226 L 103 219 M 143 226 L 144 219 M 152 226 L 152 219"
+        fill="none" stroke="#FAF4E6" stroke-width="2.1" stroke-linecap="round"/>
+
+  <!-- 2 right whiskers -->
+  <g stroke="#252221" stroke-width="4" stroke-linecap="round" fill="none">
+    <path d="M 156 108 Q 169 105 180 107"/>
+    <path d="M 155 118 Q 168 119 178 125"/>
+  </g>
+
+  <!-- Curved Cat Ears & Head tilted -26° -->
+  <path d="M 60 116 C 48 96 48 80 57 78 C 67 76 82 84 91 96 Z" fill="#252221"/>
+  <path d="M 65 110 C 57 97 57 87 63 86 C 70 85 79 91 85 99 Z" fill="#E87C6A"/>
+
+  <path d="M 100 84 C 104 56 116 42 126 46 C 136 50 144 68 145 86 Z" fill="#252221"/>
+  <path d="M 108 81 C 111 63 119 54 125 56 C 131 59 136 70 137 82 Z" fill="#E87C6A"/>
+
+  <ellipse cx="114" cy="108" rx="44" ry="36" transform="rotate(-26 114 108)" fill="#252221"/>
+
+  <!-- Big curious eyes looking UP-RIGHT toward '?' + tiny open 2-fang mouth -->
+  <g transform="rotate(-26 114 108)">
+    <path d="M 82 103 C 83 88 106 88 108 103 C 106 117 84 117 82 103 Z" fill="#FAF3E0"/>
+    <ellipse cx="99" cy="96" rx="3.4" ry="6.0" fill="#252221"/>
+    <path d="M 146 98 C 145 83 122 83 120 98 C 122 112 144 112 146 98 Z" fill="#FAF3E0"/>
+    <ellipse cx="136" cy="92" rx="3.4" ry="6.0" fill="#252221"/>
+    <!-- Cute puzzled 2-fang mouth -->
+    <path d="M 103 118 L 106 132 L 114 122 L 121 132 L 125 117 Q 114 116 103 118 Z" fill="#FAF3E0"/>
+  </g>
+
+  <!-- Compact Pointer Arrow tucked at bottom-left -->
+  <path d="M 46 116 L 64 206 L 86 184 L 106 218 L 124 206 L 104 172 L 130 162 Z"
+        fill="#F8EDD6" stroke="#252221" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- Left paw gripping bottom of arrow + RIGHT PAW RAISED TO CHIN in thinking gesture (exact ref_13!) -->
+  <path d="M 88 188 C 76 182 68 194 74 204 C 80 214 98 210 100 198"
+        fill="#252221" stroke="#FAF4E6" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 146 164 C 138 148 122 142 124 154 C 126 164 134 166 138 174"
+        fill="#252221" stroke="#FAF4E6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Bold Chunky Coral-Pink '?' floating top-right -->
+  <g>
+    <path d="M 158 46 C 158 26 198 24 198 46 C 198 58 180 60 180 73"
+          fill="none" stroke="#252221" stroke-width="23" stroke-linecap="round"/>
+    <path d="M 158 46 C 158 26 198 24 198 46 C 198 58 180 60 180 73"
+          fill="none" stroke="#E87C6A" stroke-width="13" stroke-linecap="round"/>
+    <circle cx="180" cy="90" r="10" fill="#E87C6A" stroke="#252221" stroke-width="5.2"/>
+  </g>
+</svg>

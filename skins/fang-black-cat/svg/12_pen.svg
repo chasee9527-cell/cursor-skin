@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <g id="silhouette">
+      <!-- Chunky warm-cream pencil pointing down-left (NO coral eraser, matching ref_12!) -->
+      <path d="M 28 206 L 58 158 L 154 114 L 176 156 L 78 206 Z"/>
+      <!-- Curved wide-set ears & head tilted slightly +10° -->
+      <path d="M 94 74 C 95 44 107 30 116 34 C 126 38 136 56 138 72 Z"/>
+      <path d="M 164 70 C 181 52 199 48 205 57 C 211 66 204 90 192 104 Z"/>
+      <ellipse cx="148" cy="96" rx="48" ry="37" transform="rotate(10 148 96)"/>
+      <!-- Plump sitting body + hind feet bottom-left & bottom-right -->
+      <path d="M 116 142 C 102 178 96 218 118 228 C 130 232 142 222 146 218 L 156 226 C 174 234 198 214 198 178 C 198 148 188 126 174 118 Z"/>
+      <!-- Upturned tail on right -->
+      <path d="M 190 210 C 218 210 232 188 226 160 C 223 148 210 150 212 162 C 214 180 204 194 188 194 Z"/>
+      <!-- 3 whiskers left, 3 right -->
+      <path d="M 102 74 Q 88 67 76 66" fill="none"/>
+      <path d="M 98 85 Q 84 81 73 82" fill="none"/>
+      <path d="M 96 96 Q 83 96 74 99" fill="none"/>
+      <path d="M 195 104 Q 209 102 220 105" fill="none"/>
+      <path d="M 193 114 Q 207 115 217 121" fill="none"/>
+      <path d="M 189 124 Q 202 128 210 137" fill="none"/>
+    </g>
+  </defs>
+
+  <!-- Subtle delicate sticker rim + warm cream cushion -->
+  <use href="#silhouette" fill="#DDD2BF" stroke="#DDD2BF" stroke-width="15.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <use href="#silhouette" fill="#FAF4E6" stroke="#FAF4E6" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- 3 bold tapered chomping/writing wedges upper-left (exact ref_12!) -->
+  <g fill="#252221">
+    <polygon points="62,88 71,86 76,108 69,110"/>
+    <polygon points="40,104 47,96 64,113 59,118"/>
+    <polygon points="34,132 34,122 57,124 57,130"/>
+  </g>
+
+  <!-- Tail & Plump Sitting Body -->
+  <path d="M 190 210 C 218 210 232 188 226 160 C 223 148 210 150 212 162 C 214 180 204 194 188 194 Z" fill="#252221"/>
+  <path d="M 116 142 C 102 178 96 218 118 228 C 130 232 142 222 146 218 L 156 226 C 174 234 198 214 198 178 C 198 148 188 126 174 118 Z" fill="#252221"/>
+  <!-- Cute sitting hind leg creases -->
+  <path d="M 102 198 C 110 204 116 210 120 214" fill="none" stroke="#FAF4E6" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M 150 224 C 154 206 176 202 186 214" fill="none" stroke="#FAF4E6" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M 164 229 L 166 222" fill="none" stroke="#FAF4E6" stroke-width="2.1" stroke-linecap="round"/>
+
+  <!-- Whiskers (3 left, 3 right) -->
+  <g stroke="#252221" stroke-width="4" stroke-linecap="round" fill="none">
+    <path d="M 102 74 Q 88 67 76 66"/>
+    <path d="M 98 85 Q 84 81 73 82"/>
+    <path d="M 96 96 Q 83 96 74 99"/>
+    <path d="M 195 104 Q 209 102 220 105"/>
+    <path d="M 193 114 Q 207 115 217 121"/>
+    <path d="M 189 124 Q 202 128 210 137"/>
+  </g>
+
+  <!-- Ears & Tilted Head (+10°) -->
+  <path d="M 94 74 C 95 44 107 30 116 34 C 126 38 136 56 138 72 Z" fill="#252221"/>
+  <path d="M 102 70 C 103 51 111 42 117 44 C 124 47 130 59 131 69 Z" fill="#E87C6A"/>
+
+  <path d="M 164 70 C 181 52 199 48 205 57 C 211 66 204 90 192 104 Z" fill="#252221"/>
+  <path d="M 171 73 C 183 61 195 58 198 64 C 202 70 197 86 189 95 Z" fill="#E87C6A"/>
+
+  <ellipse cx="148" cy="96" rx="48" ry="37" transform="rotate(10 148 96)" fill="#252221"/>
+
+  <!-- Chunky Cream Pencil with scalloped wood collar & sharp black tip (exact ref_12!) -->
+  <g>
+    <path d="M 28 206 L 58 158 L 154 114 L 176 156 L 78 206 Z"
+          fill="#F8EDD6" stroke="#252221" stroke-width="6.5" stroke-linejoin="round"/>
+    <!-- Dark graphite tip -->
+    <polygon points="28,206 44,181 58,204" fill="#252221"/>
+    <!-- Scalloped pencil wood collar -->
+    <path d="M 58 158 C 66 164 62 174 70 176 C 78 178 73 190 82 192 C 86 196 81 203 78 206"
+          fill="none" stroke="#252221" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Barrel ridge line -->
+    <line x1="76" y1="178" x2="138" y2="146" stroke="#252221" stroke-width="4.8" stroke-linecap="round"/>
+  </g>
+
+  <!-- HAPPY CLOSED CRESCENT EYES (^ ^) + WIDE OPEN CHOMPING FANGS (exact ref_12!) -->
+  <g transform="rotate(10 148 96)">
+    <!-- Left happy closed arc eye -->
+    <path d="M 105 88 C 115 74 134 78 138 94 C 127 86 116 84 105 88 Z" fill="#FAF3E0"/>
+    <!-- Right happy closed arc eye -->
+    <path d="M 185 88 C 175 74 156 78 152 94 C 163 86 174 84 185 88 Z" fill="#FAF3E0"/>
+    <!-- Big 2-fang mouth biting straight onto top edge of pencil! -->
+    <path d="M 129 102 L 130 126 L 142 114 L 150 127 L 160 107 Q 145 106 129 102 Z"
+          fill="#FAF3E0" stroke="#252221" stroke-width="3.8" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Left paw gripping top of pencil + right paw hugging underneath pencil! -->
+  <g>
+    <path d="M 86 138 C 80 118 112 110 120 128 C 126 142 94 156 86 138 Z"
+          fill="#252221" stroke="#FAF4E6" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M 98 146 L 97 137 M 108 143 L 107 134" fill="none" stroke="#FAF4E6" stroke-width="2.2" stroke-linecap="round"/>
+
+    <path d="M 178 158 C 166 138 136 144 136 164 C 136 184 166 190 180 176"
+          fill="#252221" stroke="#FAF4E6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 139 158 L 148 159 M 139 168 L 148 168" fill="none" stroke="#FAF4E6" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+</svg>

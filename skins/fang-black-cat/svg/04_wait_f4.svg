@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <g id="silhouette">
+      <!-- Clean round alarm clock (no bells, no legs — exact ref_04!) -->
+      <circle cx="122" cy="166" r="56"/>
+      <!-- Curled cat body wrapping completely around top, right & bottom-right of clock! -->
+      <path d="M 140 84 C 188 86 218 122 214 166 C 210 206 176 226 150 220 C 138 217 136 200 150 198 C 168 196 184 184 186 162 C 188 134 168 112 138 110 Z"/>
+      <!-- Tilted head (-24°) + organic curved ears -->
+      <path d="M 60 98 C 46 82 44 65 52 60 C 61 55 78 62 90 73 Z"/>
+      <path d="M 96 66 C 98 42 108 26 118 28 C 127 30 135 48 136 66 Z"/>
+      <ellipse cx="108" cy="86" rx="44" ry="35" transform="rotate(-24 108 86)"/>
+      <!-- Whiskers: 2 left, 2 right -->
+      <path d="M 66 106 Q 53 108 44 114" fill="none"/>
+      <path d="M 71 116 Q 58 121 50 128" fill="none"/>
+      <path d="M 149 68 Q 161 62 170 60" fill="none"/>
+      <path d="M 154 78 Q 166 74 176 74" fill="none"/>
+    </g>
+  </defs>
+
+  <!-- Subtle delicate sticker rim + warm cream cushion -->
+  <use href="#silhouette" fill="#DDD2BF" stroke="#DDD2BF" stroke-width="16" stroke-linejoin="round" stroke-linecap="round"/>
+  <use href="#silhouette" fill="#FAF4E6" stroke="#FAF4E6" stroke-width="13.5" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- 3 bold tapered vibration wedges bottom-left (matching ref_04!) -->
+  <g fill="#252221" transform="translate(-2 0)" opacity="0.75">
+    <polygon points="34,154 38,144 60,156 58,162"/>
+    <polygon points="30,178 30,167 55,171 55,177"/>
+    <polygon points="37,201 32,191 55,183 58,189"/>
+  </g>
+
+  <!-- Whiskers (2 left, 2 right) -->
+  <g stroke="#252221" stroke-width="4.2" stroke-linecap="round" fill="none">
+    <path d="M 66 106 Q 53 108 44 114"/>
+    <path d="M 71 116 Q 58 121 50 128"/>
+    <path d="M 149 68 Q 161 62 170 60"/>
+    <path d="M 154 78 Q 166 74 176 74"/>
+  </g>
+
+  <!-- Clean Circular Clock (Coral outer ring + cream face + crisp dark hands) -->
+  <circle cx="122" cy="166" r="54" fill="#E87C6A" stroke="#252221" stroke-width="6.5"/>
+  <circle cx="122" cy="166" r="39" fill="#F8EDD6" stroke="#252221" stroke-width="5"/>
+  <line x1="122" y1="166" x2="96" y2="166" stroke="#252221" stroke-width="5.5" stroke-linecap="round"/>
+  <line x1="122" y1="166" x2="108" y2="152" stroke="#252221" stroke-width="5.2" stroke-linecap="round"/>
+  <circle cx="122" cy="166" r="4.2" fill="#252221"/>
+
+  <!-- Curled cat body hugging right side & wrapping tail under bottom of clock! -->
+  <path d="M 136 84 C 188 84 218 120 214 166 C 210 206 176 226 150 220 C 138 217 136 200 150 198 C 168 196 184 184 186 162 C 188 134 168 112 138 110 Z"
+        fill="#252221" stroke="#FAF4E6" stroke-width="2.2" stroke-linejoin="round"/>
+  <!-- Delicate inner tail-body fold line -->
+  <path d="M 154 198 C 172 197 186 184 192 166" fill="none" stroke="#FAF4E6" stroke-width="2.2" stroke-linecap="round"/>
+
+  <!-- Ears -->
+  <path d="M 60 98 C 46 82 44 65 52 60 C 61 55 78 62 90 73 Z" fill="#252221"/>
+  <path d="M 65 92 C 56 81 54 71 59 68 C 64 65 75 70 83 77 Z" fill="#E87C6A"/>
+
+  <path d="M 96 66 C 98 42 108 26 118 28 C 127 30 135 48 136 66 Z" fill="#252221"/>
+  <path d="M 104 62 C 106 46 112 37 118 38 C 123 39 128 50 128 62 Z" fill="#E87C6A"/>
+
+  <!-- Head tilted -24° -->
+  <ellipse cx="108" cy="86" rx="44" ry="35" transform="rotate(-24 108 86)" fill="#252221"/>
+
+  <!-- Fierce V-squint eyes -->
+  <g transform="rotate(-24 108 86)">
+    <path d="M 74 84 L 104 86 C 102 102 76 102 74 84 Z" fill="#FAF3E0"/>
+    <ellipse cx="91" cy="91" rx="3.4" ry="5.8" transform="rotate(8 91 91)" fill="#252221"/>
+    <path d="M 140 74 L 114 86 C 120 101 142 94 140 74 Z" fill="#FAF3E0"/>
+    <ellipse cx="127" cy="85" rx="3.4" ry="5.8" transform="rotate(-14 127 85)" fill="#252221"/>
+  </g>
+
+  <!-- Biting jaws + 2 sharp cream fangs chomping top coral rim of clock! -->
+  <path d="M 96 113 L 106 128 L 113 116 L 122 119 L 128 106 L 135 120 L 138 102 Z"
+        fill="#FAF3E0" stroke="#252221" stroke-width="3.8" stroke-linejoin="round"/>
+  <path d="M 96 112 Q 116 107 137 100 L 126 92 L 94 104 Z" fill="#252221"/>
+
+  <!-- Two cute paws gripping left & right upper rim of clock -->
+  <g>
+    <path d="M 65 139 C 56 124 81 110 92 123 C 99 132 74 150 65 139 Z"
+          fill="#252221" stroke="#FAF4E6" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M 74 140 L 70 132 M 82 135 L 78 128" fill="none" stroke="#FAF4E6" stroke-width="2.1" stroke-linecap="round"/>
+
+    <path d="M 144 114 C 148 98 178 102 178 120 C 178 134 141 128 144 114 Z"
+          fill="#252221" stroke="#FAF4E6" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M 152 126 L 156 118 M 162 128 L 165 120" fill="none" stroke="#FAF4E6" stroke-width="2.1" stroke-linecap="round"/>
+  </g>
+</svg>

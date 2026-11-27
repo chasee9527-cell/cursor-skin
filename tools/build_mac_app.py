@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""
+Build a standalone, ad-hoc signed macOS .app bundle for any skin in skins/<skin-id>/.
+Usage:
+  python3 tools/build_mac_app.py fang-black-cat
+"""
+import json, os, shutil, subprocess, sys, tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SVG2PNG = os.path.join(ROOT, "tools", "svg2png")
+
+
+def build_icns(hero_svg, icns_out):
+    """Build standard Apple .icns (PNG chunks icp4..ic10) with zero external iconutil quirks."""
+    import struct
+    tmpdir = tempfile.mkdtemp(dir="/tmp", prefix="fangcat_icns_")
+    try:
+        specs = [
+            (b"icp4", "16.png", 16),
+            (b"icp5", "32.png", 32),
+            (b"icp6", "64.png", 64),
+            (b"ic07", "128.png", 128),
+            (b"ic08", "256.png", 256),
+            (b"ic09", "512.png", 512),
+            (b"ic10", "1024.png", 1024),
+        ]
+        jobs = [{"svg": hero_svg, "out": os.path.join(tmpdir, fn), "size": sz} for _, fn, sz in specs]
+        jpath = os.path.join(tmpdir, "jobs.json")
+        with open(jpath, "w") as tf:
+            json.dump(jobs, tf)
+        subprocess.run([SVG2PNG, jpath], check=True)
+
+        body = bytearray()
+        for ostype, fn, _ in specs:
+            with open(os.path.join(tmpdir, fn), "rb") as f:
+                png = f.read()
+            body.extend(ostype)
+            body.extend(struct.pack(">I", 8 + len(png)))
+            body.extend(png)
+
+        with open(icns_out, "wb") as out:
+            out.write(b"icns")
+            out.write(struct.pack(">I", 8 + len(body)))
+            out.write(body)
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
+
+
+def build_mac_app(skin_id="fang-black-cat"):
+    skin_dir = os.path.join(ROOT, "skins", skin_id)
+    with open(os.path.join(skin_dir, "skin.json"), "r", encoding="utf-8") as f:
+        skin = json.load(f)
+
+    app_name = skin["name"]
+    bundle_id = f"com.fangcat.cursor.{skin['id']}"
+    app_dir = os.path.join(ROOT, "dist", "macos", f"{app_name}.app")
+    contents = os.path.join(app_dir, "Contents")
+    macos_dir = os.path.join(contents, "MacOS")
+    res_dir = os.path.join(contents, "Resources")
+
+    if os.path.exists(app_dir):
+        shutil.rmtree(app_dir)
+    os.makedirs(macos_dir, exist_ok=True)
+    os.makedirs(res_dir, exist_ok=True)
+
+    # 1. Compile native AppKit binary
+    bin_path = os.path.join(macos_dir, "CursorSkinApp")
+    src_path = os.path.join(ROOT, "mac-app", "main.m")
+    subprocess.run([
+        "clang", "-O2", "-fobjc-arc", "-Wall", "-Wno-deprecated-declarations",
+        "-framework", "Cocoa", "-framework", "Security",
+        src_path, "-o", bin_path
+    ], check=True)
+
+    # 2. Bundle skin resources (skin.json + svg/*.svg only; exclude raw/model-sheet/docs)
+    shutil.copytree(
+        skin_dir,
+        os.path.join(res_dir, "skin"),
+        ignore=shutil.ignore_patterns("raw", "model-sheet", "*.md", ".DS_Store"),
+    )
+
+    # 3. Generate high-res AppIcon.icns from 01_arrow.svg
+    icns_path = os.path.join(res_dir, "AppIcon.icns")
+    build_icns(os.path.join(skin_dir, "svg", "01_arrow.svg"), icns_path)
+
+    # 4. Write Info.plist + standard macOS PkgInfo (APPL????)
+    plist = f"""<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>zh_CN</string>
+    <key>CFBundleDisplayName</key>
+    <string>{app_name}</string>
+    <key>CFBundleExecutable</key>
+    <string>CursorSkinApp</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
+    <key>CFBundleIdentifier</key>
+    <string>{bundle_id}</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>{app_name}</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleSignature</key>
+    <string>????</string>
+    <key>CFBundleShortVersionString</key>
+    <string>{skin.get('version', '1.0.0')}</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>14.0</string>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>NSPrincipalClass</key>
+    <string>NSApplication</string>
+</dict>
+</plist>
+"""
+    with open(os.path.join(contents, "Info.plist"), "w", encoding="utf-8") as f:
+        f.write(plist)
+    with open(os.path.join(contents, "PkgInfo"), "wb") as f:
+        f.write(b"APPL????")
+    os.chmod(bin_path, 0o755)
+
+    # 5. Ad-hoc codesign so macOS launches smoothly
+    subprocess.run(["codesign", "--force", "--deep", "--sign", "-", app_dir], check=True)
+
+    # 6. Compute size & create macOS-native ZIP via ditto (preserves UTF-8 names, +x bits, bundle metadata!)
+    total = 0
+    for dp, _, fns in os.walk(app_dir):
+        for fn in fns:
+            total += os.path.getsize(os.path.join(dp, fn))
+    zip_path = os.path.join(ROOT, "dist", "macos", f"{app_name}-macOS.zip")
+    if os.path.exists(zip_path):
+        os.remove(zip_path)
+    subprocess.run(["ditto", "-c", "-k", "--sequesterRsrc", "--keepParent", app_dir, zip_path], check=True)
+    print(f"macOS App ready: {app_dir}")
+    print(f"  App bundle size: {total / 1024 / 1024:.2f} MB | ZIP: {os.path.getsize(zip_path) / 1024 / 1024:.2f} MB")
+
+
+if __name__ == "__main__":
+    build_mac_app(sys.argv[1] if len(sys.argv) > 1 else "fang-black-cat")

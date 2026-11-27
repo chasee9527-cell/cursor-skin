@@ -1,0 +1,249 @@
+{
+  "id": "xiao-zhui",
+  "name": "小追",
+  "subtitle": "天蓝小熊装 · 额头 ✱ / · 棕卷发 · 三瓣小天使翅膀 · 舞台歌手",
+  "tagline": "开麦追光 · 陪你桌面每一刻",
+  "version": "1.0.1",
+  "palette": {
+    "ink": "#2D2332",
+    "accent": "#30AFEC",
+    "cream": "#F4FAFF",
+    "stickerBg": "#FFFFFF",
+    "canvasBg": "#F4F9FE",
+    "cardBg": "#E6F3FC"
+  },
+  "paletteLabels": [
+    ["深海描边", "#2D2332"],
+    ["演唱会天蓝", "#30AFEC"],
+    ["樱粉点缀", "#F47CA4"],
+    ["冰白底色", "#F4F9FE"]
+  ],
+  "showcase": {
+    "slide2Title": "演唱会天蓝小追上线",
+    "slide2Cap1": "开心撒花 · 4帧动效",
+    "slide2Cap2": "拉宽声浪 · 横向拉伸",
+    "slide2Cap3": "持麦开唱 · 4帧音符",
+    "slide2Cap4": "戴耳听歌 · 独立工字杠",
+    "slide4Title": "戴耳听歌，也给字让路",
+    "slide4Sub": "文字输入 · 独立纯矢量工字杠与人物留出安全空隙",
+    "slide4Foot": "闭眼陶醉听歌，打字选词 100% 不遮挡。",
+    "slide5Title": "选文件，持麦开唱带节奏",
+    "slide5Cap": "持麦开唱（4帧动效）",
+    "slide6Title": "移到文字边，静静戴耳听歌",
+    "slide6Cap": "戴耳听歌",
+    "slide7Title": "拉宽窗口，双手推开声浪",
+    "slide7Cap": "拉宽声浪"
+  },
+  "defaultLogicalSize": 40,
+  "cursors": [
+    {
+      "id": "arrow",
+      "file": "01_arrow",
+      "label": "正常选择",
+      "caption": "持麦开唱",
+      "hotspot": [19, 27],
+      "winSlot": "Arrow",
+      "winFile": "01_arrow.ani",
+      "frames": ["01_arrow_f1", "01_arrow_f2", "01_arrow_f3", "01_arrow_f4"],
+      "frameDurationMs": 260,
+      "macIds": [
+        "com.apple.coregraphics.ArrowS",
+        "com.apple.coregraphics.Arrow"
+      ]
+    },
+    {
+      "id": "ibeam",
+      "file": "02_ibeam",
+      "label": "文字输入",
+      "caption": "戴耳听歌",
+      "hotspot": [22, 128],
+      "winSlot": "IBeam",
+      "winFile": "02_ibeam.cur",
+      "macIds": [
+        "com.apple.coregraphics.IBeamS",
+        "com.apple.coregraphics.IBeam",
+        "com.apple.coregraphics.IBeamXOR",
+        "com.apple.cursor.26"
+      ]
+    },
+    {
+      "id": "hand",
+      "file": "03_hand",
+      "label": "链接选择",
+      "caption": "开心撒花",
+      "hotspot": [73, 19],
+      "winSlot": "Hand",
+      "winFile": "03_hand.ani",
+      "frames": ["03_hand_f1", "03_hand_f2", "03_hand_f3", "03_hand_f4"],
+      "frameDurationMs": 180,
+      "macIds": [
+        "com.apple.cursor.13"
+      ]
+    },
+    {
+      "id": "wait",
+      "file": "04_wait",
+      "label": "忙碌等待",
+      "caption": "黑胶转转",
+      "hotspot": [127, 166],
+      "winSlot": "Wait",
+      "winFile": "04_wait.ani",
+      "frames": ["04_wait_f1", "04_wait_f2", "04_wait_f3", "04_wait_f4"],
+      "frameDurationMs": 160,
+      "macIds": [
+        "com.apple.coregraphics.Wait"
+      ]
+    },
+    {
+      "id": "no",
+      "file": "05_no",
+      "label": "禁止操作",
+      "caption": "嘘！静音",
+      "hotspot": [128, 173],
+      "winSlot": "No",
+      "winFile": "05_no.cur",
+      "macIds": [
+        "com.apple.cursor.3",
+        "com.apple.cursor.25"
+      ]
+    },
+    {
+      "id": "size_we",
+      "file": "06_size_we",
+      "label": "横向拉伸",
+      "caption": "拉宽声浪",
+      "hotspot": [128, 178],
+      "winSlot": "SizeWE",
+      "winFile": "06_size_we.cur",
+      "macIds": [
+        "com.apple.cursor.17",
+        "com.apple.cursor.18",
+        "com.apple.cursor.19",
+        "com.apple.cursor.27",
+        "com.apple.cursor.28",
+        "com.apple.cursor.38"
+      ]
+    },
+    {
+      "id": "size_ns",
+      "file": "07_size_ns",
+      "label": "纵向拉伸",
+      "caption": "飙高音啦",
+      "hotspot": [78, 128],
+      "winSlot": "SizeNS",
+      "winFile": "07_size_ns.cur",
+      "macIds": [
+        "com.apple.cursor.21",
+        "com.apple.cursor.22",
+        "com.apple.cursor.23",
+        "com.apple.cursor.31",
+        "com.apple.cursor.32",
+        "com.apple.cursor.36"
+      ]
+    },
+    {
+      "id": "size_all",
+      "file": "08_size_all",
+      "label": "移动",
+      "caption": "舞台起舞",
+      "hotspot": [128, 186],
+      "winSlot": "SizeAll",
+      "winFile": "08_size_all.cur",
+      "macIds": [
+        "com.apple.coregraphics.Move",
+        "com.apple.cursor.11",
+        "com.apple.cursor.39"
+      ]
+    },
+    {
+      "id": "size_nwse",
+      "file": "09_size_nwse",
+      "label": "斜向拉伸↘",
+      "caption": "斜杆打拍↘",
+      "hotspot": [121, 136],
+      "winSlot": "SizeNWSE",
+      "winFile": "09_size_nwse.cur",
+      "macIds": [
+        "com.apple.cursor.33",
+        "com.apple.cursor.34",
+        "com.apple.cursor.35"
+      ]
+    },
+    {
+      "id": "size_nesw",
+      "file": "10_size_nesw",
+      "label": "斜向拉伸↗",
+      "caption": "换边摇摆↗",
+      "hotspot": [125, 130],
+      "winSlot": "SizeNESW",
+      "winFile": "10_size_nesw.cur",
+      "macIds": [
+        "com.apple.cursor.29",
+        "com.apple.cursor.30",
+        "com.apple.cursor.37"
+      ]
+    },
+    {
+      "id": "crosshair",
+      "file": "11_crosshair",
+      "label": "精准选择",
+      "caption": "聚光锁定",
+      "hotspot": [127, 170],
+      "winSlot": "Crosshair",
+      "winFile": "11_crosshair.cur",
+      "macIds": [
+        "com.apple.cursor.20",
+        "com.apple.cursor.7"
+      ]
+    },
+    {
+      "id": "pen",
+      "file": "12_pen",
+      "label": "手写",
+      "caption": "专辑签名",
+      "hotspot": [23, 237],
+      "winSlot": "NWPen",
+      "winFile": "12_pen.cur",
+      "macIds": []
+    },
+    {
+      "id": "help",
+      "file": "13_help",
+      "label": "帮助选择",
+      "caption": "这首啥歌",
+      "hotspot": [24, 22],
+      "winSlot": "Help",
+      "winFile": "13_help.cur",
+      "macIds": [
+        "com.apple.cursor.40"
+      ]
+    },
+    {
+      "id": "app_starting",
+      "file": "14_app_starting",
+      "label": "后台运行",
+      "caption": "举棒候场",
+      "hotspot": [23, 27],
+      "winSlot": "AppStarting",
+      "winFile": "14_app_starting.ani",
+      "frames": ["14_app_starting_f1", "14_app_starting_f2", "14_app_starting_f3", "14_app_starting_f4"],
+      "frameDurationMs": 200,
+      "macIds": [
+        "com.apple.cursor.4"
+      ]
+    },
+    {
+      "id": "up_arrow",
+      "file": "15_up_arrow",
+      "label": "候选",
+      "caption": "托起安可",
+      "hotspot": [128, 15],
+      "winSlot": "UpArrow",
+      "winFile": "15_up_arrow.cur",
+      "macIds": [
+        "com.apple.cursor.24",
+        "com.apple.coregraphics.ArrowCtx"
+      ]
+    }
+  ]
+}

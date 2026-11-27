@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <g id="silhouette">
+      <!-- Tall sleek vertical double-headed arrow on left-center -->
+      <path d="M 94 22 L 128 64 L 109 64 L 109 190 L 128 190 L 94 232 L 60 190 L 79 190 L 79 64 L 60 64 Z"/>
+      <!-- Left paw peeking around LEFT side of vertical shaft! -->
+      <ellipse cx="77" cy="108" rx="14" ry="13"/>
+      <!-- Slim tall stretched black cat standing on 2 hind feet on right of shaft! -->
+      <path d="M 118 68 C 127 46 141 36 149 40 C 156 44 158 60 156 74 Z"/>
+      <path d="M 165 80 C 182 74 198 76 202 85 C 205 94 193 112 178 120 Z"/>
+      <ellipse cx="150" cy="96" rx="38" ry="31" transform="rotate(24 150 96)"/>
+      <!-- Slim standing torso + two distinct hind legs/feet at bottom -->
+      <path d="M 110 112 L 154 118 C 152 152 158 188 168 224 C 170 232 146 234 142 224 L 136 210 L 126 210 L 120 226 C 116 234 94 232 98 222 L 108 182 Z"/>
+      <!-- Curved tail bottom-right -->
+      <path d="M 156 208 C 186 208 202 186 196 158 C 193 148 181 150 183 160 C 185 178 175 192 154 194 Z"/>
+      <!-- 2 whiskers right cheek -->
+      <path d="M 178 118 Q 190 123 198 131" fill="none"/>
+      <path d="M 172 126 Q 183 133 189 143" fill="none"/>
+    </g>
+  </defs>
+
+  <!-- Subtle delicate sticker rim + warm cream cushion -->
+  <use href="#silhouette" fill="#DDD2BF" stroke="#DDD2BF" stroke-width="15.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <use href="#silhouette" fill="#FAF4E6" stroke="#FAF4E6" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- 3 bold tapered emphasis wedges TOP-RIGHT of cat head (matching ref_07!) -->
+  <g fill="#252221">
+    <polygon points="168,28 177,31 168,49 162,46"/>
+    <polygon points="190,38 197,46 181,58 176,52"/>
+    <polygon points="204,58 206,67 187,69 185,63"/>
+  </g>
+
+  <!-- Tail -->
+  <path d="M 156 208 C 186 208 202 186 196 158 C 193 148 181 150 183 160 C 185 178 175 192 154 194 Z"
+        fill="#252221"/>
+
+  <!-- Slim standing body + 2 hind feet (BEHIND arrow shaft!) -->
+  <path d="M 110 112 L 154 118 C 152 152 158 188 168 224 C 170 232 146 234 142 224 L 136 210 L 126 210 L 120 226 C 116 234 94 232 98 222 L 108 182 Z" fill="#252221"/>
+  <!-- Little cream toe marks on both standing hind feet -->
+  <path d="M 107 230 L 108 223 M 114 230 L 114 223 M 149 230 L 149 223 M 157 230 L 156 223"
+        fill="none" stroke="#F8EDD6" stroke-width="2.1" stroke-linecap="round"/>
+
+  <!-- Far (left) paw peeking around LEFT side of vertical shaft (BEHIND shaft!) -->
+  <ellipse cx="77" cy="108" rx="13.5" ry="12.5" fill="#252221"/>
+  <path d="M 88 104 L 82 104 M 88 111 L 82 111" fill="none" stroke="#FAF4E6" stroke-width="2.1" stroke-linecap="round"/>
+
+  <!-- Whiskers right -->
+  <g stroke="#252221" stroke-width="4" stroke-linecap="round" fill="none">
+    <path d="M 178 118 Q 190 123 198 131"/>
+    <path d="M 172 126 Q 183 133 189 143"/>
+  </g>
+
+  <!-- Ears & Tilted Head (+24°) BEHIND arrow shaft left edge -->
+  <path d="M 118 68 C 127 46 141 36 149 40 C 156 44 158 60 156 74 Z" fill="#252221"/>
+  <path d="M 126 65 C 132 52 141 46 146 48 C 150 50 151 60 150 69 Z" fill="#E87C6A"/>
+
+  <path d="M 165 80 C 182 74 198 76 202 85 C 205 94 193 112 178 120 Z" fill="#252221"/>
+  <path d="M 171 85 C 182 81 192 82 194 88 C 196 93 189 104 179 110 Z" fill="#E87C6A"/>
+
+  <ellipse cx="150" cy="96" rx="38" ry="31" transform="rotate(24 150 96)" fill="#252221"/>
+
+  <!-- Tall Vertical Double-Headed Arrow (IN FRONT of body & left paw!) -->
+  <path d="M 94 22 L 128 64 L 109 64 L 109 190 L 128 190 L 94 232 L 60 190 L 79 190 L 79 64 L 60 64 Z"
+        fill="#F8EDD6" stroke="#252221" stroke-width="6.4" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- Fierce V-squint eyes & prominent 2-fang mouth -->
+  <g transform="rotate(24 150 96)">
+    <path d="M 121 84 L 144 94 C 138 107 119 101 121 84 Z" fill="#FAF3E0"/>
+    <ellipse cx="131" cy="93" rx="3.0" ry="5.2" transform="rotate(14 131 93)" fill="#252221"/>
+    <path d="M 153 94 L 179 90 C 177 106 155 107 153 94 Z" fill="#FAF3E0"/>
+    <ellipse cx="163" cy="96" rx="3.1" ry="5.2" transform="rotate(-6 163 96)" fill="#252221"/>
+    <path d="M 134 106 L 136 120 L 145 111 L 151 121 L 158 110 Q 146 106 134 106 Z" fill="#FAF3E0"/>
+  </g>
+
+  <!-- Near (right) paw wrapping IN FRONT of the arrow shaft from the right! -->
+  <g>
+    <path d="M 134 114 C 118 106 101 112 101 124 C 101 136 116 144 134 139"
+          fill="#252221" stroke="#FAF4E6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 103 120 L 111 120 M 103 128 L 111 128" fill="none" stroke="#FAF4E6" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+</svg>

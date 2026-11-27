@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>鼠标指针 1:1 复刻交互验收工作台</title>
+<style>
+  :root {
+    --bg: #FEFAF1;
+    --card: #F3E9DA;
+    --ink: #252221;
+    --accent: #E87C6A;
+    --cream: #F8EDD6;
+    --border: #E4D7C3;
+    --muted: #7C6E63;
+  }
+  body.theme-white { --bg: #FFFFFF; --card: #F6F5F2; --border: #E5E3DD; }
+  body.theme-dark  { --bg: #1B1B1F; --card: #26262C; --ink: #F5EFE6; --border: #383842; --muted: #B6ABA0; }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+    padding: 28px 24px 64px;
+    transition: background .2s ease, color .2s ease;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 18px;
+    border-bottom: 1.5px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .title-group h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; }
+  .title-group p { font-size: 14px; color: var(--accent); margin-top: 2px; }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    background: var(--card);
+    padding: 10px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .controls label { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+  .controls input[type="range"] { accent-color: var(--accent); width: 120px; }
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--ink);
+    padding: 5px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn.active { background: var(--accent); color: #FFF; border-color: var(--accent); }
+
+  .palette-bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 22px;
+    font-size: 13px;
+    color: var(--muted);
+    flex-wrap: wrap;
+  }
+  .swatch {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .dot {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 1.5px solid rgba(37,34,33,.25);
+    display: inline-block;
+  }
+
+  h2 {
+    font-size: 18px;
+    font-weight: 700;
+    margin: 28px 0 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  h2 span.sub { font-size: 13px; font-weight: 400; color: var(--muted); }
+
+  /* 15-cursor interactive grid */
+  .grid15 {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+    gap: 14px;
+  }
+  .cursor-card {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 16px 12px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    transition: transform .14s ease, border-color .14s ease;
+    position: relative;
+    user-select: none;
+  }
+  .cursor-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+  .cursor-stage {
+    width: 124px;
+    height: 124px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    margin-bottom: 8px;
+  }
+  .cursor-stage img {
+    width: 112px;
+    height: 112px;
+    object-fit: contain;
+    pointer-events: none;
+  }
+  .hs-marker {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    margin-left: -6px;
+    margin-top: -6px;
+    border-radius: 50%;
+    border: 2px solid #E87C6A;
+    background: rgba(232,124,106,.28);
+    pointer-events: none;
+    display: none;
+  }
+  .hs-marker::before, .hs-marker::after {
+    content: "";
+    position: absolute;
+    background: #E87C6A;
+  }
+  .hs-marker::before { width: 16px; height: 1.5px; left: -4px; top: 3.2px; }
+  .hs-marker::after  { width: 1.5px; height: 16px; left: 3.2px; top: -4px; }
+  body.show-hotspots .hs-marker { display: block; }
+
+  .badge-anim {
+    position: absolute;
+    top: 10px; right: 10px;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 99px;
+    background: var(--accent);
+    color: #fff;
+  }
+  .card-title { font-size: 15px; font-weight: 700; }
+  .card-cap { font-size: 12px; color: var(--accent); margin-top: 2px; }
+  .card-meta { font-size: 11px; color: var(--muted); margin-top: 4px; font-family: ui-monospace, monospace; }
+
+  /* Simulated OS Scenarios */
+  .scenarios {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+    gap: 16px;
+  }
+  .scene {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+  }
+  .scene h3 { font-size: 14px; font-weight: 700; margin-bottom: 10px; color: var(--ink); }
+
+  /* Win11 Explorer mock */
+  .win-box {
+    background: #FFFFFF;
+    color: #222;
+    border-radius: 10px;
+    border: 1px solid #DDD;
+    overflow: hidden;
+    font-size: 12px;
+  }
+  .win-bar {
+    background: #F3F3F3;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px solid #E5E5E5;
+    font-weight: 600;
+  }
+  .win-folders {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    padding: 14px 10px;
+  }
+  .folder {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 8px 4px; border-radius: 6px;
+  }
+  .folder:hover { background: #E9F3FF; }
+  .folder-ico {
+    width: 38px; height: 28px; border-radius: 4px;
+    background: linear-gradient(180deg, #FFD866, #F3B937);
+    border: 1px solid #D9A226;
+  }
+
+  /* Word editor mock */
+  .word-paper {
+    background: #FFFFFF;
+    color: #222;
+    border: 1px solid #DDD;
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .word-editor {
+    width: 100%;
+    min-height: 112px;
+    border: 1px dashed #D6CEC2;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 14px;
+    line-height: 1.8;
+    font-family: inherit;
+    color: #222;
+    background: #FFFDF9;
+    resize: vertical;
+    outline: none;
+  }
+
+  /* Resize / interactive pad */
+  .edge-pad {
+    background: #FFFFFF;
+    color: #222;
+    border: 1px solid #DDD;
+    border-radius: 10px;
+    padding: 12px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .zone {
+    background: #FAF5EC;
+    border: 1.5px solid #E5DAC8;
+    border-radius: 8px;
+    padding: 12px 6px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: #252221;
+  }
+  .zone:hover { background: #F3E5CF; border-color: #E87C6A; }
+  .zone.disabled { opacity: 0.6; }
+
+  .hint-bar {
+    margin-top: 18px;
+    padding: 12px 16px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .hint-bar a { color: var(--accent); font-weight: 600; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title-group">
+      <h1 id="skinTitle">尖牙黑猫 · 15 态指针交互验收台</h1>
+      <p id="skinSub">黑身 · 红耳 · 半眯眼 · 不肯松口 — 将鼠标移入任意卡片或下方桌面场景，实时测试指针大小与热区精度</p>
+    </div>
+    <div class="controls">
+      <label>
+        指针尺寸：<strong id="sizeVal">44px</strong>
+        <input id="sizeRange" type="range" min="28" max="72" step="4" value="44" />
+      </label>
+      <button class="btn active" data-theme="cream">暖米底</button>
+      <button class="btn" data-theme="white">纯白底</button>
+      <button class="btn" data-theme="dark">深色底</button>
+      <button class="btn" id="toggleHs">显示热区准星</button>
+    </div>
+  </header>
+
+  <div class="palette-bar" id="paletteBar"></div>
+
+  <h2>全部 15 种指针形态实测 <span class="sub">（悬停每张卡片即可切换为对应的真实自定义指针；忙碌等待/后台运行含轻度帧动画）</span></h2>
+  <div class="grid15" id="grid15"></div>
+
+  <h2>真实桌面场景手感模拟 <span class="sub">（复现原帖 Slide 5 / 6 / 7 效果，检验热区偏移与「给字让路」空隙）</span></h2>
+  <div class="scenarios">
+    <div class="scene">
+      <h3>Slide 5 · Windows 资源管理器（正常选择 / 链接 / 禁用）</h3>
+      <div class="win-box" data-cur="arrow">
+        <div class="win-bar"><span>此电脑 › 文档</span><span>7 个项目</span></div>
+        <div class="win-folders">
+          <div class="folder" data-cur="hand"><div class="folder-ico"></div><span>工作资料</span></div>
+          <div class="folder" data-cur="arrow"><div class="folder-ico"></div><span>日常记录</span></div>
+          <div class="folder" data-cur="hand"><div class="folder-ico"></div><span>图片素材</span></div>
+          <div class="folder" data-cur="no"><div class="folder-ico" style="opacity:.45"></div><span>锁定目录</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="scene">
+      <h3>Slide 6 · Word 文字输入（实测工字杠与猫爪空隙）</h3>
+      <div class="word-paper" data-cur="arrow">
+        <textarea class="word-editor" data-cur="ibeam">工作日记
+今天也要认真生活。
+整理桌面，记录灵感。
+让每一个小动作都变得可爱。</textarea>
+      </div>
+    </div>
+
+    <div class="scene">
+      <h3>Slide 7 · 窗口拉伸 &amp; 工具状态实测区</h3>
+      <div class="edge-pad">
+        <div class="zone" data-cur="size_we">↔ 横向拉伸</div>
+        <div class="zone" data-cur="size_ns">↕ 纵向拉伸</div>
+        <div class="zone" data-cur="size_all">✥ 移动</div>
+        <div class="zone" data-cur="size_nwse">↘ 斜向拉伸</div>
+        <div class="zone" data-cur="size_nesw">↗ 反向斜拉</div>
+        <div class="zone" data-cur="crosshair">⌖ 精准选择</div>
+        <div class="zone" data-cur="pen">✎ 手写</div>
+        <div class="zone" data-cur="help">? 帮助选择</div>
+        <div class="zone" data-cur="wait">⏰ 忙碌等待</div>
+        <div class="zone" data-cur="app_starting">⏳ 后台运行</div>
+        <div class="zone" data-cur="up_arrow">↑ 候选</div>
+        <div class="zone disabled" data-cur="no">⊘ 禁止操作</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hint-bar">
+    需要生成同款小红书 8 张 3:4 展示图？打开 <a href="../showcase/index.html">showcase/index.html</a> 即可预览与一键导出 PNG。
+    提示：请通过本地静态服务访问（如 <code>python3 -m http.server 8765</code>）以确保浏览器正常读取 <code>skin.json</code> 与 SVG。
+  </div>
+</div>
+
+<script>
+const params = new URLSearchParams(location.search);
+const SKIN_ID = params.get('skin') || 'fang-black-cat';
+const SKIN_BASE = `../skins/${SKIN_ID}`;
+
+let skinData = null;
+let svgCache = {};
+let cursorUrlCache = {};
+let curSize = 44;
+let animTick = 0;
+
+async function loadText(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+  return res.text();
+}
+
+function makeSvgCursorCSS(svgText, size, hs256, fallback = 'auto') {
+  // Replace width/height so browser renders cursor at exact chosen logical size
+  const sized = svgText
+    .replace(/width="256"/, `width="${size}"`)
+    .replace(/height="256"/, `height="${size}"`);
+  const encoded = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sized);
+  const hx = Math.max(0, Math.min(size - 1, Math.round(hs256[0] * size / 256)));
+  const hy = Math.max(0, Math.min(size - 1, Math.round(hs256[1] * size / 256)));
+  return `url("${encoded}") ${hx} ${hy}, ${fallback}`;
+}
+
+function applyAllCursors() {
+  if (!skinData) return;
+  const map = {};
+  for (const c of skinData.cursors) {
+    const key = c.frames ? c.frames[animTick % c.frames.length] : c.file;
+    const svg = svgCache[key];
+    if (!svg) continue;
+    map[c.id] = makeSvgCursorCSS(svg, curSize, c.hotspot, 'auto');
+  }
+  // Apply default arrow to body
+  if (map.arrow) document.body.style.cursor = map.arrow;
+  document.querySelectorAll('[data-cur]').forEach(el => {
+    const cid = el.getAttribute('data-cur');
+    if (map[cid]) el.style.cursor = map[cid];
+  });
+  // Update animated card thumbnails too
+  for (const c of skinData.cursors) {
+    if (!c.frames) continue;
+    const img = document.getElementById(`thumb-${c.id}`);
+    if (img) {
+      const fr = c.frames[animTick % c.frames.length];
+      img.src = `${SKIN_BASE}/svg/${fr}.svg`;
+    }
+  }
+}
+
+async function init() {
+  const res = await fetch(`${SKIN_BASE}/skin.json`);
+  skinData = await res.json();
+
+  document.title = `${skinData.name} · 15 态指针交互验收台`;
+  document.getElementById('skinTitle').textContent = `${skinData.name} · 15 态指针交互验收台`;
+  document.getElementById('skinSub').textContent = `${skinData.subtitle} — 悬停任意卡片或下方桌面场景，实时测试指针大小与热区精度`;
+
+  // Palette display & theme sync
+  const pal = skinData.palette;
+  if (pal) {
+    document.documentElement.style.setProperty('--bg', pal.canvasBg || '#FEFAF1');
+    document.documentElement.style.setProperty('--card', pal.cardBg || '#F3E9DA');
+    document.documentElement.style.setProperty('--ink', pal.ink || '#252221');
+    document.documentElement.style.setProperty('--accent', pal.accent || '#E87C6A');
+    document.documentElement.style.setProperty('--cream', pal.cream || '#F8EDD6');
+  }
+  const swatches = skinData.paletteLabels || [
+    ['主描边', pal.ink],
+    ['主题强调', pal.accent],
+    ['浅色点缀', pal.cream],
+    ['画布底色', pal.canvasBg],
+  ];
+  document.getElementById('paletteBar').innerHTML = swatches.map(([label, hex]) =>
+    `<span class="swatch"><i class="dot" style="background:${hex}"></i>${label} <code>${hex}</code></span>`
+  ).join('');
+
+  // Preload all SVG files (base + animation frames)
+  const names = new Set();
+  for (const c of skinData.cursors) {
+    names.add(c.file);
+    (c.frames || []).forEach(f => names.add(f));
+  }
+  await Promise.all([...names].map(async n => {
+    svgCache[n] = await loadText(`${SKIN_BASE}/svg/${n}.svg`);
+  }));
+
+  // Render 15 cards
+  const grid = document.getElementById('grid15');
+  grid.innerHTML = skinData.cursors.map((c, idx) => {
+    const hsX = (c.hotspot[0] / 256 * 112 + 6).toFixed(1);
+    const hsY = (c.hotspot[1] / 256 * 112 + 6).toFixed(1);
+    const animTag = c.frames ? `<span class="badge-anim">${c.frames.length}帧动效</span>` : '';
+    return `
+      <div class="cursor-card" data-cur="${c.id}">
+        ${animTag}
+        <div class="cursor-stage">
+          <img id="thumb-${c.id}" src="${SKIN_BASE}/svg/${c.file}.svg" alt="${c.label}" />
+          <div class="hs-marker" style="left:${hsX}px; top:${hsY}px;" title="Hotspot (${c.hotspot[0]}, ${c.hotspot[1]})"></div>
+        </div>
+        <div class="card-title">${String(idx+1).padStart(2,'0')} · ${c.label}</div>
+        <div class="card-cap">${c.caption}</div>
+        <div class="card-meta">${c.winFile} · (${c.hotspot[0]},${c.hotspot[1]})</div>
+      </div>`;
+  }).join('');
+
+  applyAllCursors();
+  setInterval(() => {
+    animTick = (animTick + 1) % 4;
+    applyAllCursors();
+  }, 200);
+}
+
+// Controls
+const range = document.getElementById('sizeRange');
+const sizeVal = document.getElementById('sizeVal');
+range.addEventListener('input', () => {
+  curSize = Number(range.value);
+  sizeVal.textContent = `${curSize}px`;
+  applyAllCursors();
+});
+
+document.querySelectorAll('[data-theme]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-theme]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.body.classList.remove('theme-white', 'theme-dark');
+    const t = btn.getAttribute('data-theme');
+    if (t === 'white') document.body.classList.add('theme-white');
+    if (t === 'dark') document.body.classList.add('theme-dark');
+  });
+});
+
+document.getElementById('toggleHs').addEventListener('click', e => {
+  document.body.classList.toggle('show-hotspots');
+  e.target.classList.toggle('active');
+});
+
+init().catch(err => {
+  document.getElementById('grid15').innerHTML =
+    `<p style="color:#E87C6A;font-weight:600">加载失败：${err.message}。请使用本地服务器运行：<code>python3 -m http.server 8765</code> 后打开 <code>http://127.0.0.1:8765/preview/</code></p>`;
+});
+</script>
+</body>
+</html>

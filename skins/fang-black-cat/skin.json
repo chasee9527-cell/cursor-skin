@@ -1,0 +1,223 @@
+{
+  "id": "fang-black-cat",
+  "name": "尖牙黑猫",
+  "subtitle": "黑身 · 红耳 · 半眯眼 · 不肯松口",
+  "tagline": "专咬鼠标箭头",
+  "version": "1.0.0",
+  "palette": {
+    "ink": "#252221",
+    "accent": "#E87C6A",
+    "cream": "#F8EDD6",
+    "stickerBg": "#FAF3E3",
+    "canvasBg": "#FEFAF1",
+    "cardBg": "#F3E9DA"
+  },
+  "defaultLogicalSize": 40,
+  "cursors": [
+    {
+      "id": "arrow",
+      "file": "01_arrow",
+      "label": "正常选择",
+      "caption": "咬牢不松口",
+      "hotspot": [34, 22],
+      "winSlot": "Arrow",
+      "winFile": "01_arrow.cur",
+      "macIds": [
+        "com.apple.coregraphics.ArrowS",
+        "com.apple.coregraphics.Arrow"
+      ]
+    },
+    {
+      "id": "ibeam",
+      "file": "02_ibeam",
+      "label": "文字输入",
+      "caption": "伏低盯住字",
+      "hotspot": [20, 131],
+      "winSlot": "IBeam",
+      "winFile": "02_ibeam.cur",
+      "macIds": [
+        "com.apple.coregraphics.IBeamS",
+        "com.apple.coregraphics.IBeam",
+        "com.apple.coregraphics.IBeamXOR",
+        "com.apple.cursor.26"
+      ]
+    },
+    {
+      "id": "hand",
+      "file": "03_hand",
+      "label": "链接选择",
+      "caption": "举起肉垫",
+      "hotspot": [78, 56],
+      "winSlot": "Hand",
+      "winFile": "03_hand.cur",
+      "macIds": [
+        "com.apple.cursor.13"
+      ]
+    },
+    {
+      "id": "wait",
+      "file": "04_wait",
+      "label": "忙碌等待",
+      "caption": "蜷身追钟",
+      "hotspot": [122, 166],
+      "winSlot": "Wait",
+      "winFile": "04_wait.ani",
+      "frames": ["04_wait_f1", "04_wait_f2", "04_wait_f3", "04_wait_f4"],
+      "frameDurationMs": 160,
+      "macIds": [
+        "com.apple.coregraphics.Wait"
+      ]
+    },
+    {
+      "id": "no",
+      "file": "05_no",
+      "label": "禁止操作",
+      "caption": "趴在牌沿",
+      "hotspot": [128, 166],
+      "winSlot": "No",
+      "winFile": "05_no.cur",
+      "macIds": [
+        "com.apple.cursor.3",
+        "com.apple.cursor.25"
+      ]
+    },
+    {
+      "id": "size_we",
+      "file": "06_size_we",
+      "label": "横向拉伸",
+      "caption": "伏身抓箭",
+      "hotspot": [128, 186],
+      "winSlot": "SizeWE",
+      "winFile": "06_size_we.cur",
+      "macIds": [
+        "com.apple.cursor.17",
+        "com.apple.cursor.18",
+        "com.apple.cursor.19",
+        "com.apple.cursor.27",
+        "com.apple.cursor.28",
+        "com.apple.cursor.38"
+      ]
+    },
+    {
+      "id": "size_ns",
+      "file": "07_size_ns",
+      "label": "纵向拉伸",
+      "caption": "伸直抱杆",
+      "hotspot": [94, 127],
+      "winSlot": "SizeNS",
+      "winFile": "07_size_ns.cur",
+      "macIds": [
+        "com.apple.cursor.21",
+        "com.apple.cursor.22",
+        "com.apple.cursor.23",
+        "com.apple.cursor.31",
+        "com.apple.cursor.32",
+        "com.apple.cursor.36"
+      ]
+    },
+    {
+      "id": "size_all",
+      "file": "08_size_all",
+      "label": "移动",
+      "caption": "抱住四向箭",
+      "hotspot": [134, 156],
+      "winSlot": "SizeAll",
+      "winFile": "08_size_all.cur",
+      "macIds": [
+        "com.apple.coregraphics.Move",
+        "com.apple.cursor.11",
+        "com.apple.cursor.39"
+      ]
+    },
+    {
+      "id": "size_nwse",
+      "file": "09_size_nwse",
+      "label": "斜向拉伸↘",
+      "caption": "骑住斜箭",
+      "hotspot": [128, 128],
+      "winSlot": "SizeNWSE",
+      "winFile": "09_size_nwse.cur",
+      "macIds": [
+        "com.apple.cursor.33",
+        "com.apple.cursor.34",
+        "com.apple.cursor.35"
+      ]
+    },
+    {
+      "id": "size_nesw",
+      "file": "10_size_nesw",
+      "label": "斜向拉伸↗",
+      "caption": "反向骑箭",
+      "hotspot": [128, 128],
+      "winSlot": "SizeNESW",
+      "winFile": "10_size_nesw.cur",
+      "macIds": [
+        "com.apple.cursor.29",
+        "com.apple.cursor.30",
+        "com.apple.cursor.37"
+      ]
+    },
+    {
+      "id": "crosshair",
+      "file": "11_crosshair",
+      "label": "精准选择",
+      "caption": "扶圈瞄准",
+      "hotspot": [138, 166],
+      "winSlot": "Crosshair",
+      "winFile": "11_crosshair.cur",
+      "macIds": [
+        "com.apple.cursor.20",
+        "com.apple.cursor.7"
+      ]
+    },
+    {
+      "id": "pen",
+      "file": "12_pen",
+      "label": "手写",
+      "caption": "抱笔啃咬",
+      "hotspot": [28, 206],
+      "winSlot": "NWPen",
+      "winFile": "12_pen.cur",
+      "macIds": []
+    },
+    {
+      "id": "help",
+      "file": "13_help",
+      "label": "帮助选择",
+      "caption": "抬头看问号",
+      "hotspot": [46, 116],
+      "winSlot": "Help",
+      "winFile": "13_help.cur",
+      "macIds": [
+        "com.apple.cursor.40"
+      ]
+    },
+    {
+      "id": "app_starting",
+      "file": "14_app_starting",
+      "label": "后台运行",
+      "caption": "抓箭等沙漏",
+      "hotspot": [28, 74],
+      "winSlot": "AppStarting",
+      "winFile": "14_app_starting.ani",
+      "frames": ["14_app_starting_f1", "14_app_starting_f2", "14_app_starting_f3", "14_app_starting_f4"],
+      "frameDurationMs": 220,
+      "macIds": [
+        "com.apple.cursor.4"
+      ]
+    },
+    {
+      "id": "up_arrow",
+      "file": "15_up_arrow",
+      "label": "候选",
+      "caption": "鼻尖顶箭",
+      "hotspot": [128, 22],
+      "winSlot": "UpArrow",
+      "winFile": "15_up_arrow.cur",
+      "macIds": [
+        "com.apple.cursor.24",
+        "com.apple.coregraphics.ArrowCtx"
+      ]
+    }
+  ]
+}

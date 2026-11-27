@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <g id="silhouette">
+      <!-- Big chunky pointer arrow on left -->
+      <path d="M 28 74 L 54 206 L 82 180 L 108 228 L 132 214 L 106 166 L 140 156 Z"/>
+      <!-- Big plump black cat sitting right behind arrow -->
+      <path d="M 74 72 C 74 44 84 30 94 34 C 104 38 115 54 118 68 Z"/>
+      <path d="M 136 66 C 148 44 162 34 170 40 C 178 46 180 68 176 84 Z"/>
+      <ellipse cx="126" cy="94" rx="46" ry="37" transform="rotate(6 126 94)"/>
+      <path d="M 92 126 C 84 166 86 218 106 226 L 160 226 C 178 218 182 166 168 126 Z"/>
+      <!-- Tail curling up bottom-right UNDER the hourglass! -->
+      <path d="M 164 212 C 198 214 214 192 208 164 C 205 152 192 154 194 166 C 196 184 186 196 162 196 Z"/>
+      <!-- Sleek tall hourglass on upper-right (CREAM caps + coral sand, exact ref_14!) -->
+      <rect x="176" y="42" width="60" height="12" rx="5"/>
+      <rect x="176" y="136" width="60" height="12" rx="5"/>
+      <path d="M 184 54 C 184 82 199 88 199 95 C 199 102 184 108 184 136 L 228 136 C 228 108 213 102 213 95 C 213 88 228 82 228 54 Z"/>
+      <!-- Whiskers: 1 left, 3 right -->
+      <path d="M 80 78 Q 68 72 58 70" fill="none"/>
+      <path d="M 171 94 Q 182 91 190 92" fill="none"/>
+      <path d="M 171 104 Q 182 104 190 108" fill="none"/>
+      <path d="M 168 114 Q 178 117 185 124" fill="none"/>
+    </g>
+  </defs>
+
+  <!-- Subtle delicate sticker rim + warm cream cushion -->
+  <use href="#silhouette" fill="#DDD2BF" stroke="#DDD2BF" stroke-width="15.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <use href="#silhouette" fill="#FAF4E6" stroke="#FAF4E6" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- Tail curling under hourglass + Sitting Cat Body -->
+  <path d="M 164 212 C 198 214 214 192 208 164 C 205 152 192 154 194 166 C 196 184 186 196 162 196 Z" fill="#252221"/>
+  <path d="M 92 126 C 84 166 86 218 106 226 L 160 226 C 178 218 182 166 168 126 Z" fill="#252221"/>
+  <!-- Hind leg crease & cute sitting toes -->
+  <path d="M 134 202 C 142 190 158 190 166 202" fill="none" stroke="#FAF4E6" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M 96 225 L 97 218 M 144 226 L 145 219 M 153 226 L 153 219 M 162 225 L 161 218"
+        fill="none" stroke="#FAF4E6" stroke-width="2.1" stroke-linecap="round"/>
+
+  <!-- Whiskers -->
+  <g stroke="#252221" stroke-width="4" stroke-linecap="round" fill="none">
+    <path d="M 80 78 Q 68 72 58 70"/>
+    <path d="M 171 94 Q 182 91 190 92"/>
+    <path d="M 171 104 Q 182 104 190 108"/>
+    <path d="M 168 114 Q 178 117 185 124"/>
+  </g>
+
+  <!-- Curved Cat Ears & Head (+6°) -->
+  <path d="M 74 72 C 74 44 84 30 94 34 C 104 38 115 54 118 68 Z" fill="#252221"/>
+  <path d="M 82 68 C 82 50 89 41 95 44 C 102 47 109 57 111 66 Z" fill="#E87C6A"/>
+
+  <path d="M 136 66 C 148 44 162 34 170 40 C 178 46 180 68 176 84 Z" fill="#252221"/>
+  <path d="M 143 65 C 152 50 161 44 166 48 C 171 52 172 65 169 77 Z" fill="#E87C6A"/>
+
+  <ellipse cx="126" cy="94" rx="46" ry="37" transform="rotate(6 126 94)" fill="#252221"/>
+
+  <!-- Big Pointer Arrow IN FRONT of left body -->
+  <path d="M 28 74 L 54 206 L 82 180 L 108 228 L 132 214 L 106 166 L 140 156 Z"
+        fill="#F8EDD6" stroke="#252221" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- Fierce V-squint eyes + tiny 2-fang grin -->
+  <g transform="rotate(6 126 94)">
+    <path d="M 91 81 L 122 96 C 115 110 89 103 91 81 Z" fill="#FAF3E0"/>
+    <ellipse cx="106" cy="95" rx="3.4" ry="6.2" fill="#252221"/>
+    <path d="M 162 88 L 132 96 C 136 111 161 108 162 88 Z" fill="#FAF3E0"/>
+    <ellipse cx="146" cy="97" rx="3.4" ry="6.2" fill="#252221"/>
+    <path d="M 113 111 L 116 124 L 124 116 L 131 125 L 136 112 Q 124 111 113 111 Z" fill="#FAF3E0"/>
+  </g>
+
+  <!-- Compact clenched paw hugging right edge of arrow with clean cream contour! -->
+  <g>
+    <path d="M 136 132 C 122 128 112 138 114 152 C 116 166 134 170 144 160 C 151 152 148 136 136 132 Z"
+          fill="#252221" stroke="#FAF4E6" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M 116 144 Q 124 143 128 145 M 117 153 Q 125 152 129 154"
+          fill="none" stroke="#FAF4E6" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+
+  <!-- Sleek Tall Hourglass with CREAM caps & CORAL sand (exact ref_14!) -->
+  <g>
+    <path d="M 184 54 C 184 82 199 88 199 95 C 199 102 184 108 184 136 L 228 136 C 228 108 213 102 213 95 C 213 88 228 82 228 54 Z"
+          fill="#F8EDD6" stroke="#252221" stroke-width="6.2" stroke-linejoin="round"/>
+    <!-- Coral sand top bulb -->
+    <path d="M 194 72 L 218 72 C 216 82 209 87 206 91 C 203 87 196 82 194 72 Z" fill="#E87C6A"/>
+    <!-- Falling sand stream -->
+    <line x1="206" y1="91" x2="206" y2="112" stroke="#E87C6A" stroke-width="3.2" stroke-linecap="round"/>
+    <!-- Coral sand bottom pile -->
+    <path d="M 188 133 C 190 115 200 109 206 109 C 212 109 222 115 224 133 Z" fill="#E87C6A"/>
+    <!-- Cream top & bottom frame caps (exact ref_14!) -->
+    <rect x="176" y="42" width="60" height="12" rx="5" fill="#F8EDD6" stroke="#252221" stroke-width="6"/>
+    <rect x="176" y="136" width="60" height="12" rx="5" fill="#F8EDD6" stroke="#252221" stroke-width="6"/>
+  </g>
+</svg>

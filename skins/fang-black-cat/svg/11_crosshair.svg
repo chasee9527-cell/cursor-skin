@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <g id="silhouette">
+      <!-- Organic wide-set ears & head tilted -12° -->
+      <path d="M 72 86 C 65 60 70 42 80 44 C 91 46 105 58 112 70 Z"/>
+      <path d="M 134 64 C 145 40 160 28 168 33 C 176 38 179 58 176 76 Z"/>
+      <ellipse cx="126" cy="88" rx="46" ry="35" transform="rotate(-12 126 88)"/>
+      <!-- Full sitting body behind reticle + bottom feet -->
+      <path d="M 88 116 C 78 156 80 208 98 224 C 106 230 120 226 122 216 L 154 216 C 158 226 172 230 180 224 C 194 210 192 156 176 116 Z"/>
+      <!-- Curled tail bottom-left -->
+      <path d="M 92 214 C 56 218 40 196 46 170 C 49 160 62 162 61 172 C 60 188 70 198 92 198 Z"/>
+      <!-- Crosshair reticle outer ring & 4 cardinal ticks -->
+      <circle cx="138" cy="166" r="46"/>
+      <rect x="130" y="96" width="16" height="140" rx="5"/>
+      <rect x="74" y="158" width="128" height="16" rx="5"/>
+      <!-- 3 whiskers left, 3 right -->
+      <path d="M 84 96 Q 70 95 58 100" fill="none"/>
+      <path d="M 85 106 Q 72 108 61 115" fill="none"/>
+      <path d="M 88 115 Q 76 120 68 128" fill="none"/>
+      <path d="M 169 80 Q 182 74 192 72" fill="none"/>
+      <path d="M 172 90 Q 185 87 196 87" fill="none"/>
+      <path d="M 171 100 Q 184 99 194 103" fill="none"/>
+    </g>
+  </defs>
+
+  <!-- Subtle delicate sticker rim + warm cream cushion -->
+  <use href="#silhouette" fill="#DDD2BF" stroke="#DDD2BF" stroke-width="15.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <use href="#silhouette" fill="#FAF4E6" stroke="#FAF4E6" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- Tail & Sitting Cat Body BEHIND reticle -->
+  <path d="M 92 214 C 56 218 40 196 46 170 C 49 160 62 162 61 172 C 60 188 70 198 92 198 Z" fill="#252221"/>
+  <path d="M 88 116 C 78 156 80 208 98 224 C 106 230 120 226 122 216 L 154 216 C 158 226 172 230 180 224 C 194 210 192 156 176 116 Z" fill="#252221"/>
+  <!-- Little sitting foot toe marks peeking bottom-left & bottom-right -->
+  <path d="M 96 226 L 97 219 M 105 227 L 106 220 M 169 227 L 168 220 M 178 226 L 177 219"
+        fill="none" stroke="#FAF4E6" stroke-width="2.1" stroke-linecap="round"/>
+
+  <!-- Whiskers (3 left, 3 right matching ref_11!) -->
+  <g stroke="#252221" stroke-width="4" stroke-linecap="round" fill="none">
+    <path d="M 84 96 Q 70 95 58 100"/>
+    <path d="M 85 106 Q 72 108 61 115"/>
+    <path d="M 88 115 Q 76 120 68 128"/>
+    <path d="M 169 80 Q 182 74 192 72"/>
+    <path d="M 172 90 Q 185 87 196 87"/>
+    <path d="M 171 100 Q 184 99 194 103"/>
+  </g>
+
+  <!-- Curved Cat Ears & Head tilted -12° -->
+  <path d="M 72 86 C 65 60 70 42 80 44 C 91 46 105 58 112 70 Z" fill="#252221"/>
+  <path d="M 79 81 C 74 63 77 52 84 53 C 91 54 101 63 105 71 Z" fill="#E87C6A"/>
+
+  <path d="M 134 64 C 145 40 160 28 168 33 C 176 38 179 58 176 76 Z" fill="#252221"/>
+  <path d="M 142 62 C 150 46 160 39 165 42 C 170 45 171 58 169 70 Z" fill="#E87C6A"/>
+
+  <ellipse cx="126" cy="88" rx="46" ry="35" transform="rotate(-12 126 88)" fill="#252221"/>
+
+  <!-- Intense focusing eyes (top crosshair tick rises right between them!) -->
+  <g transform="rotate(-12 126 88)">
+    <path d="M 92 85 L 122 87 C 119 103 94 102 92 85 Z" fill="#FAF3E0"/>
+    <ellipse cx="111" cy="91" rx="3.4" ry="5.8" fill="#252221"/>
+    <path d="M 159 75 L 132 87 C 138 101 160 95 159 75 Z" fill="#FAF3E0"/>
+    <ellipse cx="147" cy="86" rx="3.3" ry="5.6" fill="#252221"/>
+  </g>
+
+  <!-- Two paws gripping the upper-left & upper-right curve of the reticle ring! -->
+  <g>
+    <path d="M 86 146 C 74 128 100 112 114 124 C 124 133 100 160 86 146 Z"
+          fill="#252221" stroke="#FAF4E6" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M 103 141 L 96 135 M 110 135 L 103 129" fill="none" stroke="#FAF4E6" stroke-width="2.1" stroke-linecap="round"/>
+
+    <path d="M 186 144 C 198 126 174 110 160 124 C 151 133 173 158 186 144 Z"
+          fill="#252221" stroke="#FAF4E6" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M 171 140 L 177 134 M 164 134 L 170 128" fill="none" stroke="#FAF4E6" stroke-width="2.1" stroke-linecap="round"/>
+  </g>
+
+  <!-- Clean Hollow Crosshair Reticle IN FRONT (exact ref_11 geometry: clean open center!) -->
+  <g>
+    <!-- Outer dark contour of ring + 4 ticks -->
+    <circle cx="138" cy="166" r="45" fill="#F8EDD6" stroke="#252221" stroke-width="6.5"/>
+    <circle cx="138" cy="166" r="30" fill="#FAF4E6" stroke="#252221" stroke-width="5.8"/>
+    <!-- 4 ticks (top tick reaches right up between the eyes!) -->
+    <rect x="131" y="96" width="14" height="44" rx="3" fill="#F8EDD6" stroke="#252221" stroke-width="5.5"/>
+    <rect x="131" y="192" width="14" height="44" rx="3" fill="#F8EDD6" stroke="#252221" stroke-width="5.5"/>
+    <rect x="74" y="159" width="44" height="14" rx="3" fill="#F8EDD6" stroke="#252221" stroke-width="5.5"/>
+    <rect x="158" y="159" width="44" height="14" rx="3" fill="#F8EDD6" stroke="#252221" stroke-width="5.5"/>
+    <!-- Seamless cream ring fusion over tick seams -->
+    <circle cx="138" cy="166" r="37.5" fill="none" stroke="#F8EDD6" stroke-width="9"/>
+  </g>
+</svg>

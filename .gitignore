@@ -1,0 +1,20 @@
+# macOS & OS clutter
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Build artifacts & local caches (keep local dist/ intact, do not track in Git)
+dist/
+tools/__pycache__/
+*.pyc
+*.pyo
+
+# Locally compiled macOS helper binaries (rebuilt automatically by build scripts)
+tools/svg2png
+tools/cutout_sticker
+
+# Local audits, raw generation drafts & reference model sheets (kept locally, excluded from open-source repo)
+audits/
+skins/*/raw/
+skins/*/model-sheet/
