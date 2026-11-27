@@ -4,6 +4,7 @@ Package a commercial chibi illustration (pure white background JPG/PNG) into a
 CoreSVG-compatible 256x256 cursor SVG with crisp die-cut sticker halo + optional vector overlay.
 """
 import argparse, base64, os, subprocess, tempfile
+from tool_utils import ensure_helper
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CUTOUT = os.path.join(ROOT, "tools", "cutout_sticker")
@@ -24,6 +25,7 @@ def pack_cursor_svg(
     size=512,
     save_png=None,
 ):
+    ensure_helper("cutout_sticker")
     tmp_png = save_png
     cleanup = False
     if not tmp_png:

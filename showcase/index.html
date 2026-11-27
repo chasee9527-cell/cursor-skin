@@ -172,6 +172,7 @@
 </head>
 <body>
 <div class="toolbar">
+  <label>选择皮肤 <select id="skinSelect"><option value="fang-black-cat">fang-black-cat</option><option value="xiao-zhui">xiao-zhui</option></select></label>
   <div>
     <h1 id="tbTitle">小红书同款 8 张 3:4 展示图生成器</h1>
     <p>完全由 <code>skins/&lt;skin-id&gt;/skin.json</code> 与 SVG 驱动 — 后续换新角色形象自动同步全套 8 图（支持 URL 参数 <code>?skin=xxx</code>）</p>
@@ -183,6 +184,10 @@
 <script>
 const params = new URLSearchParams(location.search);
 const SKIN_ID = params.get('skin') || 'fang-black-cat';
+const select = document.getElementById('skinSelect');
+if (![...select.options].some(option => option.value === SKIN_ID)) select.add(new Option(SKIN_ID, SKIN_ID));
+select.value = SKIN_ID;
+select.addEventListener('change', () => { const url = new URL(location.href); url.searchParams.set('skin', select.value); location.href = url; });
 const BASE = `../skins/${SKIN_ID}`;
 
 async function main() {
@@ -216,12 +221,12 @@ async function main() {
     // Slide 2
     `<div class="slide-wrap"><div class="slide-head"><span>Slide 2 · 角色设定与色卡</span><span>3:4</span></div>
       <div class="slide">
-        <div class="s-title">${sc.slide2Title || '还是那只小尖牙'}</div>
+        <div class="s-title">${sc.slide2Title || '角色与配色'}</div>
         <div class="s-sub">${skin.subtitle}</div>
         <div class="s-rule"></div>
         <div class="sheet-row">
-          <div><img src="${svg('03_hand')}"/><div class="sheet-cap">${sc.slide2Cap1 || '正面互动'}</div></div>
-          <div><img src="${svg('06_size_we')}"/><div class="sheet-cap">${sc.slide2Cap2 || '伏身姿态'}</div></div>
+          <div><img src="${svg('03_hand')}"/><div class="sheet-cap">${sc.slide2Cap1 || '链接选择'}</div></div>
+          <div><img src="${svg('06_size_we')}"/><div class="sheet-cap">${sc.slide2Cap2 || '横向拉伸'}</div></div>
         </div>
         <div class="dots-row">
           <span style="background:${pal.ink}"></span>
@@ -229,8 +234,8 @@ async function main() {
           <span style="background:${pal.cream}"></span>
         </div>
         <div class="sheet-row">
-          <div><img src="${svg('01_arrow')}"/><div class="sheet-cap">${sc.slide2Cap3 || '咬住箭头，脚踩箭杆'}</div></div>
-          <div><img src="${svg('02_ibeam')}"/><div class="sheet-cap">${sc.slide2Cap4 || '侧卧伸爪，留出空隙'}</div></div>
+          <div><img src="${svg('01_arrow')}"/><div class="sheet-cap">${sc.slide2Cap3 || '正常选择'}</div></div>
+          <div><img src="${svg('02_ibeam')}"/><div class="sheet-cap">${sc.slide2Cap4 || '文字输入'}</div></div>
         </div>
       </div></div>`,
 
@@ -244,19 +249,19 @@ async function main() {
     // Slide 4
     `<div class="slide-wrap"><div class="slide-head"><span>Slide 4 · 文字输入细节特写</span><span>3:4</span></div>
       <div class="slide">
-        <div class="s-title">${sc.slide4Title || '盯着字，也给字让路'}</div>
-        <div class="s-sub">${sc.slide4Sub || '文字输入 · 细轴与猫爪之间保留空隙'}</div>
+        <div class="s-title">${sc.slide4Title || '文字输入细节'}</div>
+        <div class="s-sub">${sc.slide4Sub || '文字输入 · 指针形态'}</div>
         <div class="s-rule"></div>
         <div class="s4-body">
           <img src="${svg('02_ibeam')}" alt="ibeam"/>
-          <div class="s4-foot">${sc.slide4Foot || '侧脸枕爪，肉垫朝外。'}</div>
+          <div class="s4-foot">${sc.slide4Foot || '文字输入指针'}</div>
         </div>
       </div></div>`,
 
     // Slide 5
     `<div class="slide-wrap"><div class="slide-head"><span>Slide 5 · Windows 效果示意</span><span>3:4</span></div>
       <div class="slide">
-        <div class="s-title">${sc.slide5Title || '选文件，咬着就走'}</div>
+        <div class="s-title">${sc.slide5Title || '选择文件'}</div>
         <div class="s-sub">Windows · 效果示意</div>
         <div class="s-rule"></div>
         <div class="os-frame win-bg">
@@ -272,14 +277,14 @@ async function main() {
         </div>
         <div class="demo-bottom">
           <img src="${svg('01_arrow')}"/>
-          <div><div style="font-size:17px;font-weight:600;">正常选择</div><div class="s-sub">${sc.slide5Cap || '咬牢不松口'}</div></div>
+          <div><div style="font-size:17px;font-weight:600;">正常选择</div><div class="s-sub">${sc.slide5Cap || '正常选择'}</div></div>
         </div>
       </div></div>`,
 
     // Slide 6
     `<div class="slide-wrap"><div class="slide-head"><span>Slide 6 · Word 效果示意</span><span>3:4</span></div>
       <div class="slide">
-        <div class="s-title">${sc.slide6Title || '移到文字边，它侧卧伸爪'}</div>
+        <div class="s-title">${sc.slide6Title || '文字输入'}</div>
         <div class="s-sub">Word · 效果示意</div>
         <div class="s-rule"></div>
         <div class="os-frame" style="background:#2B579A;padding:12px;">
@@ -292,14 +297,14 @@ async function main() {
         </div>
         <div class="demo-bottom">
           <img src="${svg('02_ibeam')}"/>
-          <div><div style="font-size:17px;font-weight:600;">文字输入</div><div class="s-sub">${sc.slide6Cap || '伏低盯住字'}</div></div>
+          <div><div style="font-size:17px;font-weight:600;">文字输入</div><div class="s-sub">${sc.slide6Cap || '文字输入'}</div></div>
         </div>
       </div></div>`,
 
     // Slide 7
     `<div class="slide-wrap"><div class="slide-head"><span>Slide 7 · Mac 效果示意</span><span>3:4</span></div>
       <div class="slide">
-        <div class="s-title">${sc.slide7Title || '拉宽窗口，双爪扒牢'}</div>
+        <div class="s-title">${sc.slide7Title || '调整窗口大小'}</div>
         <div class="s-sub">Mac · 效果示意</div>
         <div class="s-rule"></div>
         <div class="os-frame mac-bg">
@@ -314,7 +319,7 @@ async function main() {
         </div>
         <div class="demo-bottom">
           <img src="${svg('06_size_we')}"/>
-          <div><div style="font-size:17px;font-weight:600;">横向拉伸</div><div class="s-sub">${sc.slide7Cap || '伏身抓箭'}</div></div>
+          <div><div style="font-size:17px;font-weight:600;">横向拉伸</div><div class="s-sub">${sc.slide7Cap || '横向拉伸'}</div></div>
         </div>
       </div></div>`,
 

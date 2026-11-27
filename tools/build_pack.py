@@ -5,6 +5,7 @@ Usage:
   python3 tools/build_pack.py fang-black-cat [--win-sizes 32,48,64,96]
 """
 import argparse, json, os, shutil, struct, subprocess, sys, tempfile, zlib
+from tool_utils import ensure_helper, list_skin_ids
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SVG2PNG = os.path.join(ROOT, "tools", "svg2png")
@@ -243,6 +244,7 @@ def generate_win7_guide(skin):
 
 
 def build_skin(skin_id, win_sizes):
+    ensure_helper("svg2png")
     skin_dir = os.path.join(ROOT, "skins", skin_id)
     with open(os.path.join(skin_dir, "skin.json"), "r", encoding="utf-8") as f:
         skin = json.load(f)
@@ -317,8 +319,11 @@ def build_skin(skin_id, win_sizes):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("skin_id", nargs="?", default="fang-black-cat")
+    group = ap.add_mutually_exclusive_group(required=True)
+    group.add_argument("skin_id", nargs="?")
+    group.add_argument("--all", action="store_true")
     ap.add_argument("--win-sizes", default="32,48,64,96")
     args = ap.parse_args()
     sizes = [int(x.strip()) for x in args.win_sizes.split(",") if x.strip()]
-    build_skin(args.skin_id, sizes)
+    for skin_id in list_skin_ids() if args.all else [args.skin_id]:
+        build_skin(skin_id, sizes)
