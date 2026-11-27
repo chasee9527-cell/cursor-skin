@@ -1,0 +1,245 @@
+{
+  "id": "my-cursor-skin",
+  "name": "我的指针皮肤",
+  "subtitle": "角色锚点 · 主色 · 标志动作（请替换为你的设定）",
+  "tagline": "把你的角色放进每一次点击",
+  "version": "1.0.0",
+  "palette": {
+    "ink": "#2B2B2B",
+    "accent": "#4F8EF7",
+    "cream": "#F7F3EA",
+    "stickerBg": "#FFFDF8",
+    "canvasBg": "#FAF8F2",
+    "cardBg": "#EFEAE0"
+  },
+  "paletteLabels": [
+    ["主墨色", "#2B2B2B"],
+    ["主题强调", "#4F8EF7"],
+    ["奶白缓冲", "#F7F3EA"],
+    ["画布底色", "#FAF8F2"]
+  ],
+  "showcase": {
+    "slide2Title": "角色设定与色卡",
+    "slide2Cap1": "核心动作 A",
+    "slide2Cap2": "核心动作 B",
+    "slide2Cap3": "日常动作",
+    "slide2Cap4": "文字输入",
+    "slide4Title": "给文字让路",
+    "slide4Sub": "文字输入 · 独立工字杠与角色之间保留安全空隙",
+    "slide4Foot": "替换为你的角色在文字输入时的动作说明。",
+    "slide5Title": "正常选择",
+    "slide5Cap": "替换为你的角色口头禅",
+    "slide6Title": "移到文字边",
+    "slide6Cap": "替换为文字输入动作",
+    "slide7Title": "拉宽窗口",
+    "slide7Cap": "替换为横向拉伸动作"
+  },
+  "defaultLogicalSize": 40,
+  "cursors": [
+    {
+      "id": "arrow",
+      "file": "01_arrow",
+      "label": "正常选择",
+      "caption": "角色 + 动作",
+      "hotspot": [24, 22],
+      "winSlot": "Arrow",
+      "winFile": "01_arrow.cur",
+      "macIds": [
+        "com.apple.coregraphics.ArrowS",
+        "com.apple.coregraphics.Arrow"
+      ]
+    },
+    {
+      "id": "ibeam",
+      "file": "02_ibeam",
+      "label": "文字输入",
+      "caption": "让字空隙",
+      "hotspot": [128, 128],
+      "winSlot": "IBeam",
+      "winFile": "02_ibeam.cur",
+      "macIds": [
+        "com.apple.coregraphics.IBeamS",
+        "com.apple.coregraphics.IBeam",
+        "com.apple.coregraphics.IBeamXOR",
+        "com.apple.cursor.26"
+      ]
+    },
+    {
+      "id": "hand",
+      "file": "03_hand",
+      "label": "链接选择",
+      "caption": "举起指尖",
+      "hotspot": [88, 24],
+      "winSlot": "Hand",
+      "winFile": "03_hand.cur",
+      "macIds": [
+        "com.apple.cursor.13"
+      ]
+    },
+    {
+      "id": "wait",
+      "file": "04_wait",
+      "label": "忙碌等待",
+      "caption": "等待道具",
+      "hotspot": [128, 128],
+      "winSlot": "Wait",
+      "winFile": "04_wait.ani",
+      "frames": ["04_wait_f1", "04_wait_f2", "04_wait_f3", "04_wait_f4"],
+      "frameDurationMs": 160,
+      "macIds": [
+        "com.apple.coregraphics.Wait"
+      ]
+    },
+    {
+      "id": "no",
+      "file": "05_no",
+      "label": "禁止操作",
+      "caption": "禁止牌",
+      "hotspot": [128, 128],
+      "winSlot": "No",
+      "winFile": "05_no.cur",
+      "macIds": [
+        "com.apple.cursor.3",
+        "com.apple.cursor.25"
+      ]
+    },
+    {
+      "id": "size_we",
+      "file": "06_size_we",
+      "label": "横向拉伸",
+      "caption": "横向道具",
+      "hotspot": [128, 128],
+      "winSlot": "SizeWE",
+      "winFile": "06_size_we.cur",
+      "macIds": [
+        "com.apple.cursor.17",
+        "com.apple.cursor.18",
+        "com.apple.cursor.19",
+        "com.apple.cursor.27",
+        "com.apple.cursor.28",
+        "com.apple.cursor.38"
+      ]
+    },
+    {
+      "id": "size_ns",
+      "file": "07_size_ns",
+      "label": "纵向拉伸",
+      "caption": "纵向道具",
+      "hotspot": [128, 128],
+      "winSlot": "SizeNS",
+      "winFile": "07_size_ns.cur",
+      "macIds": [
+        "com.apple.cursor.21",
+        "com.apple.cursor.22",
+        "com.apple.cursor.23",
+        "com.apple.cursor.31",
+        "com.apple.cursor.32",
+        "com.apple.cursor.36"
+      ]
+    },
+    {
+      "id": "size_all",
+      "file": "08_size_all",
+      "label": "移动",
+      "caption": "四向道具",
+      "hotspot": [128, 128],
+      "winSlot": "SizeAll",
+      "winFile": "08_size_all.cur",
+      "macIds": [
+        "com.apple.coregraphics.Move",
+        "com.apple.cursor.11",
+        "com.apple.cursor.39"
+      ]
+    },
+    {
+      "id": "size_nwse",
+      "file": "09_size_nwse",
+      "label": "斜向拉伸↘",
+      "caption": "斜向道具↘",
+      "hotspot": [128, 128],
+      "winSlot": "SizeNWSE",
+      "winFile": "09_size_nwse.cur",
+      "macIds": [
+        "com.apple.cursor.33",
+        "com.apple.cursor.34",
+        "com.apple.cursor.35"
+      ]
+    },
+    {
+      "id": "size_nesw",
+      "file": "10_size_nesw",
+      "label": "斜向拉伸↗",
+      "caption": "斜向道具↗",
+      "hotspot": [128, 128],
+      "winSlot": "SizeNESW",
+      "winFile": "10_size_nesw.cur",
+      "macIds": [
+        "com.apple.cursor.29",
+        "com.apple.cursor.30",
+        "com.apple.cursor.37"
+      ]
+    },
+    {
+      "id": "crosshair",
+      "file": "11_crosshair",
+      "label": "精准选择",
+      "caption": "中空准星",
+      "hotspot": [128, 128],
+      "winSlot": "Crosshair",
+      "winFile": "11_crosshair.cur",
+      "macIds": [
+        "com.apple.cursor.20",
+        "com.apple.cursor.7"
+      ]
+    },
+    {
+      "id": "pen",
+      "file": "12_pen",
+      "label": "手写",
+      "caption": "笔尖手写",
+      "hotspot": [22, 234],
+      "winSlot": "NWPen",
+      "winFile": "12_pen.cur",
+      "macIds": []
+    },
+    {
+      "id": "help",
+      "file": "13_help",
+      "label": "帮助选择",
+      "caption": "抬头问号",
+      "hotspot": [24, 22],
+      "winSlot": "Help",
+      "winFile": "13_help.cur",
+      "macIds": [
+        "com.apple.cursor.40"
+      ]
+    },
+    {
+      "id": "app_starting",
+      "file": "14_app_starting",
+      "label": "后台运行",
+      "caption": "箭头 + 沙漏",
+      "hotspot": [24, 24],
+      "winSlot": "AppStarting",
+      "winFile": "14_app_starting.ani",
+      "frames": ["14_app_starting_f1", "14_app_starting_f2", "14_app_starting_f3", "14_app_starting_f4"],
+      "frameDurationMs": 220,
+      "macIds": [
+        "com.apple.cursor.4"
+      ]
+    },
+    {
+      "id": "up_arrow",
+      "file": "15_up_arrow",
+      "label": "候选",
+      "caption": "顶起箭头",
+      "hotspot": [128, 22],
+      "winSlot": "UpArrow",
+      "winFile": "15_up_arrow.cur",
+      "macIds": [
+        "com.apple.cursor.24",
+        "com.apple.coregraphics.ArrowCtx"
+      ]
+    }
+  ]
+}
