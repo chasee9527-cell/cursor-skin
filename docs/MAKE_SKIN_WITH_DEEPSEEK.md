@@ -1,8 +1,8 @@
-# 用 DeepSeek 从零制作一套 15 态跨平台指针皮肤
+# 用 AI（豆包 / ChatGPT / Gemini / DeepSeek）从零制作 15 态跨平台指针皮肤
 
-> 本手册面向 **没有任何现成指针素材** 的普通用户与 AI 会话：你只需要一个原创角色设定（或一张自己有权使用的角色图），就可以借助 DeepSeek 完成设计、绘制、校验、打包，最终得到 **macOS + Windows 双端可用** 的鼠标指针皮肤。
+> 本手册面向 **没有任何现成指针素材** 的普通用户与 AI 会话（**Windows 10/11 与 macOS 均可从头到尾独立完成，零第三方依赖**）：你只需要一个原创角色设定（或一张自己有权使用的角色图），就可以用**单个支持生图的多模态模型（推荐豆包 / ChatGPT / Gemini）**一站式完成设计、生图、一键切图抠白底加贴纸边、校验与双端打包。
 >
-> 全程不需要购买成品指针包，也不需要写打包器。仓库里的 `tools/`、`mac-app/`、`preview/`、`showcase/` 已经提供了引擎；你只需要专注“角色 + 15 个动作 + 一份 `skin.json`”。
+> 全程不需要购买成品指针包，也不需要拥有 Mac。仓库里的 `tools/`、`mac-app/`、`preview/`、`showcase/` 已经提供了跨平台引擎；你只需要专注“角色 + 15 个动作 + 一份 `skin.json`”。
 
 ---
 
@@ -21,19 +21,18 @@
 
 ---
 
-## 1. 两条创作路线
+## 1. 两条创作路线（强烈推荐路线 B）
 
-同一个角色可以用两种完全不同的方式变成指针。先选路线，再进入五阶段流程。
+同一个角色可以用两种方式变成指针。**如果你使用的是豆包、ChatGPT、Gemini 等支持生图的多模态模型，请直接选择「路线 B · AI 生图插画贴纸」**；纯文本模型盲写复杂人物 SVG 容易走形，仅建议用路线 A 做极简几何/像素图标。
 
-| 维度 | 路线 A · 纯矢量 SVG | 路线 B · 插画贴纸 |
+| 维度 | 路线 B · AI 生图插画贴纸（**默认首选**） | 路线 A · 纯矢量 SVG（极简备选） |
 |---|---|---|
-| 参考皮肤 | `skins/fang-black-cat/`（尖牙黑猫） | `skins/xiao-zhui/`（小追） |
-| 画风 | 扁平、图标化、强轮廓、手绘矢量 | Q 版插画、商业贴纸、细线稿 + 柔光 |
-| 生产方式 | DeepSeek 直接写 SVG 代码 | 先生成白底角色图，再抠图打包成 SVG |
-| 体积 | 极小（通常几十 KB） | 较大（每张 SVG 内嵌位图，可能数 MB） |
-| 缩放 | 任意尺寸都清晰 | 依赖内嵌位图分辨率，建议 512px 起 |
-| 适合谁 | 有明确符号/轮廓的角色、想做轻量套装 | 有完整角色插画、追求商业贴纸质感 |
-| 关键工具 | 手写 `<path>` / `<use>` | `tools/build_chibi_svg.py`、`tools/cutout_sticker.m` |
+| 参考皮肤 | `skins/xiao-zhui/`（小追） | `skins/fang-black-cat/`（尖牙黑猫） |
+| 画风 | Q 版插画、商业贴纸、细线稿 + 柔光，颜值稳定 | 扁平、图标化、极简几何/像素轮廓 |
+| 生产方式 | AI 直接生纯白底单图或 `2×2` 四宫格图，再用 `slice_sheet.py` / `build_chibi_svg.py` 一键切图抠白底加贴纸边 | 手写 `<path>` / `<use>` 代码 |
+| 适用模型 | **豆包 / ChatGPT / Gemini（单模型一站式）** | 仅适合极简图形（不推荐纯文本模型盲写复杂人物） |
+| 平台支持 | **Windows & macOS 零依赖通用** | **Windows & macOS 零依赖通用** |
+| 关键工具 | `tools/slice_sheet.py`、`tools/build_chibi_svg.py` | 手写 SVG |
 
 ### 1.1 路线 A：纯矢量 SVG
 
@@ -85,11 +84,22 @@ DeepSeek 直接输出符合 CoreSVG 规范的 256×256 SVG。核心是“**贴�
 - 输出至少 `1024×1024`，最终打包尺寸建议 `512px`；
 - 只使用自己绘制、自己拍摄或有明确授权的素材。
 
-#### 第二步：抠图 + 贴纸光环
+#### 第二步：跨平台一键切图 + 抠白底 + 贴纸光环（Windows & macOS 通用）
 
-首次运行 `build_chibi_svg.py` 时会自动把 `tools/cutout_sticker.m` 编译为 `tools/cutout_sticker`，对图片做“边缘连通的近白 floodfill + 欧氏距离贴纸光环”，保留角色内部白色（例如眼白）不被误删。
+仓库内置了两套零依赖跨平台工具（macOS 自动走原生 `cutout_sticker`，Windows/Linux 自动调用系统预装的 Edge/Chrome Canvas 引擎，无需 `pip install`）：
 
-#### 第三步：打包成 CoreSVG 兼容 SVG
+- **批量四宫格 / 九宫格一键切图封装**（推荐：4 张 `2×2` 四宫格即可集齐全部 15 态！）：
+
+```bash
+python3 tools/slice_sheet.py \
+  "skins/my-cursor-skin/raw/batch1.png" \
+  --grid 2x2 \
+  --out-dir "skins/my-cursor-skin/svg" \
+  --names 01_arrow,02_ibeam,03_hand,04_wait \
+  --rim-hex BDD6EE
+```
+
+- **单张白底图抠图封装**：
 
 ```bash
 python3 tools/build_chibi_svg.py \
@@ -140,18 +150,12 @@ pack_cursor_svg(
 
 ## 2. 开工前 10 分钟
 
-### 2.1 环境要求
+### 2.1 环境要求（Windows 10/11 与 macOS 均可完整制作与打包）
 
-- **构建机**：macOS（CoreSVG 渲染与 `.app` 打包依赖 macOS 私有框架；建议 macOS 14 及以上）；
-- **编译工具**：Xcode Command Line Tools（提供 `clang`）；
-- **Python**：3.9+，只用标准库，无需 `pip install`；
-- **Windows 用户**：使用别人构建好的指针包时**不需要** macOS；只有“制作/构建皮肤”才需要 macOS 构建机。
-
-运行任意构建脚本时，如果 `tools/svg2png` 缺失，脚本会自动编译。也可以手动执行：
-
-```bash
-clang -O2 -fobjc-arc -framework Cocoa tools/svg2png.m -o tools/svg2png
-```
+- **Windows 10 / 11**：Python 3.9+ + 系统预装的 Microsoft Edge（或 Chrome / Brave），**零 `pip install` 依赖、无需 Mac**；终端命令把 `python3` 替换为 `python` 即可完整完成切图抠图、校验、5×3 验收图和 `Windows指针包.zip` 打包（生成的 `skins/<skin-id>/` 目录也能直接导入 macOS `CursorSkin.app`）。
+- **macOS 14+**：Python 3.9+ + Xcode Command Line Tools（`clang`，默认走极速进程内 `CoreSVG`；若无 `clang` 自动回退到 Chrome/Edge），并可额外重编统一 `CursorSkin.app`。
+- **Linux**：Python 3.9+ + Chromium / Chrome / Edge。
+- 如需手动指定渲染后端，可设置环境变量 `CURSORSKIN_RENDERER=browser` 或 `CURSORSKIN_BROWSER=<浏览器路径>`。
 
 ### 2.2 先确认基线可运行
 
@@ -1044,12 +1048,10 @@ macOS 的光标槽位既有 `com.apple.coregraphics.*` 旧别名，也有 `com.a
 - 检查 F4 → F1 是否有位置跳变；
 - 检查每帧安全区是否一致。
 
-### Q13：构建时报 `clang` 或 `CoreSVG` 错误
+### Q13：Windows 或 macOS 构建时报渲染器 / 浏览器 / `clang` 错误
 
-- 安装 Xcode Command Line Tools：`xcode-select --install`；
-- 确认在 macOS 上构建；
-- 运行 `clang -O2 -fobjc-arc -framework Cocoa tools/svg2png.m -o tools/svg2png` 手动编译，查看具体报错；
-- 确认 `tools/svg2png.m` 未被修改坏。
+- **Windows / Linux**：确认本机已安装 Microsoft Edge、Chrome 或 Chromium；若安装在非默认目录，设置环境变量 `CURSORSKIN_BROWSER="C:\path\to\msedge.exe"` 后重跑。
+- **macOS**：安装 Xcode Command Line Tools（`xcode-select --install`），或设置 `CURSORSKIN_RENDERER=browser` 使用 Chrome/Edge 渲染。
 
 ### Q14：想加第 3 组/第 4 组动效
 

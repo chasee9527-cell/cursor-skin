@@ -2,7 +2,7 @@
 
 **把任意原创角色，变成 macOS + Windows 都能用的鼠标指针皮肤。**
 
-CursorSkin 是一套开源的多皮肤指针引擎，也是一套 **DeepSeek 驱动的 AI 皮肤创作工具链**：内置 2 套完整示例皮肤，提供空白模板、自动校验、双端打包、统一 macOS 皮肤中心与本地交互预览。你不需要购买成品指针包，只需要一个角色设定，就能从零做出自己的 15 态皮肤。
+CursorSkin 是一套开源的多皮肤指针引擎，也是一套 **面向多模态 AI（豆包 / ChatGPT / Gemini / DeepSeek 等）的跨平台造皮工具链**：内置 2 套完整示例皮肤，提供空白模板、自动切图抠白底加贴纸边、自动校验、**Windows + macOS 双平台原生构建**、统一 macOS 皮肤中心与本地交互预览。你不需要购买成品指针包，也不必拥有 Mac，在 **Windows 或 macOS** 上只需要一个角色设定，就能用一个模型从零做出自己的 15 态高颜值皮肤。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-2B2B2B.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-macOS%20%7C%20Windows-4F8EF7.svg)](#平台支持)
@@ -13,12 +13,13 @@ CursorSkin 是一套开源的多皮肤指针引擎，也是一套 **DeepSeek 驱
 ## 为什么是 CursorSkin
 
 - **15 态完整覆盖**：正常选择、文字输入、链接选择、忙碌等待、禁止、四向/斜向拉伸、移动、精准选择、手写、帮助、后台运行、候选，一次做全。
-- **macOS + Windows 双端一等公民**：macOS 原生 App 实时换肤；Windows 多分辨率 `.cur/.ani` + UTF-16LE `Install.inf`，兼容 Windows 10/11 与 Windows 7 手动替换。
-- **AI 友好**：`skins/_template/` 空白脚手架 + 五阶段手册 + 可复用 Agent Skill，DeepSeek 可以直接按流程产出可校验、可构建的皮肤。
-- **两条创作路线**：纯矢量 SVG（超轻量）或 Q 版插画贴纸（商业质感），按角色风格自由选择。
+- **Windows + macOS 均可完整制作与使用**：
+  - **Windows 10 / 11**：只需 Python 3.9+（自动调用系统预装 Microsoft Edge 渲染与抠图，**无需 Mac、无需 `pip install`**），即可从零切图、抠白底加贴纸边、校验并打包完整 `.cur/.ani` + UTF-16LE `Install.inf` 安装包；产出的 `skins/<skin-id>/` 文件夹同时可直接导入 macOS 版 `CursorSkin.app`！
+  - **macOS**：原生 AppKit 皮肤中心实时换肤，默认零依赖使用系统 CoreSVG。
+- **单模型一站式 AI 友好**：推荐使用支持画图的多模态 AI（**豆包 / ChatGPT / Gemini**）直接生成纯白底 Q 版四宫格图，再用 `tools/slice_sheet.py` 一键切图、抠白底、加贴纸白边并封装为 15 态 SVG，效果媲美商业贴纸（不依赖纯文本模型盲写复杂人物 SVG）。
 - **自动校验**：15 个标准槽位、SVG 存在性与 `viewBox`、动效帧、热区范围、`macIds` 重复映射，一条命令全部检查。
 - **统一 macOS 皮肤中心**：多皮肤切换、导入本地皮肤文件夹、`28pt–64pt` 实时无损缩放、一键启用、登录自动保持、一键还原默认皮肤。
-- **零第三方依赖**：构建脚本只用 Python 标准库；macOS 渲染使用系统 CoreSVG。
+- **零第三方依赖**：全程只用 Python 3.9+ 标准库（Windows 自动用预装 Edge，macOS 自动用 CoreSVG）。
 
 ---
 
@@ -42,14 +43,13 @@ skins/xiao-zhui/skin.json
 
 ## 平台支持
 
-| 平台 | 使用方式 | 产物 |
+| 平台 | 使用方式 | 制作 / 构建支持 |
 |---|---|---|
-| macOS | 打开 `CursorSkin.app`，选择皮肤 → 调大小 → 启用 | `dist/macos/CursorSkin.app`、`dist/macos/CursorSkin-macOS.zip` |
-| Windows 10 / 11 | 解压指针包 → 右键 `Install.inf` →「安装」→ 在鼠标设置里选择方案 | `dist/windows/<皮肤名>-Windows指针包/` + `.zip` |
-| Windows 7 | 按 `安装与Win7手动替换教程.txt` 在控制面板逐个替换 | 同一 Windows 指针包 |
-| 构建机 | macOS（CoreSVG 渲染 + `.app` 打包需要） | 全部产物 |
+| **Windows 10 / 11** | 解压指针包 → 右键 `Install.inf` →「安装」→ 在鼠标设置里选择方案 | ✅ **可直接从零制作、抠图、校验、生成 5×3 验收图与 `Windows指针包.zip`**（只需 Python 3.9+，自动使用系统自带 Edge，零第三方依赖） |
+| **Windows 7** | 按 `安装与Win7手动替换教程.txt` 在控制面板逐个替换 | 安装同上（或使用 Chrome/Edge 渲染打包） |
+| **macOS 14+** | 打开 `CursorSkin.app`，切换皮肤或点击「+ 导入皮肤文件夹…」 | ✅ 支持全套制作、校验、Windows 指针包与重新编译 `CursorSkin.app` |
 
-> Windows 用户使用成品指针包**不需要 macOS**；只有“制作/构建皮肤”才需要 macOS 构建机。
+> **Windows 用户完全不需要 Mac**：你在 Windows 上跑完 `python tools/build_all.py <skin-id>` 后，不仅立刻得到完整的 `dist/windows/<皮肤名>-Windows指针包.zip`，生成的 `skins/<skin-id>/` 目录本身也可以直接发给 Mac 用户，在 `CursorSkin.app` 中点击「+ 导入皮肤文件夹…」免编译直接使用。
 
 ---
 
@@ -85,31 +85,34 @@ skins/xiao-zhui/skin.json
 
 ---
 
-## 5 步用 DeepSeek 制作你的专属 15 态指针皮肤
+## 5 步用一个 AI 模型制作你的专属 15 态指针皮肤（Win / Mac 通用）
 
 - 完整手册：[`docs/MAKE_SKIN_WITH_DEEPSEEK.md`](docs/MAKE_SKIN_WITH_DEEPSEEK.md)
 - 空白脚手架：[`skins/_template/`](skins/_template/)
 - 可复用 Agent Skill：[`.agents/skills/cursor-skin-maker/SKILL.md`](.agents/skills/cursor-skin-maker/SKILL.md)
 
-| 步骤 | 你要做的 | 关键产出 / 闸门 |
-|---|---|---|
-| **1. 角色 DNA + 15 态提案** | 把角色设定和第一轮 Kickoff Prompt 发给 DeepSeek；选择路线 A 纯矢量或路线 B 插画贴纸 | 3–4 个视觉锚点、3–4 色色板、15 态动作/道具/遮挡/热区表；**必须等用户确认后才开画** |
-| **2. 核心 3 态校准** | 先做 `01_arrow`、`02_ibeam`、`06_size_we` | 512px 看结构，40/48px 看桌面可读性；浅色/深色底都通过 |
-| **3. 分批完成 12 态 + 动效** | Batch A / B / C 逐批绘制，再补 `04_wait`、`14_app_starting` 的 4 帧零漂移动效 | 每批渲染自检；动效循环无跳帧 |
-| **4. `skin.json` + 热区 + 校验** | 从 `skins/_template/skin.json` 复制配置，校准 15 个热区 | `python3 tools/validate_skin.py <skin-id>` 必须 **0 errors** |
-| **5. 一键构建 + 视觉 QA** | 运行 `build_all.py`，检查验收图、App、Windows 包 | `dist/verification/<skin-id>_sheet15.png` 通过；双端实机可用 |
+> **强烈推荐路线**：把本仓库链接直接发给**同时支持画图与写代码的多模态 AI（如豆包、ChatGPT、Gemini）**，走 **「AI 生成纯白底 Q 版四宫格图 → `tools/slice_sheet.py` 一键切图抠白底加贴纸边 → `validate_skin.py` → `build_all.py`」** 一站式完成，颜值稳定达到商业 Q 版贴纸水准！  
+> *(如果使用纯文本模型如 DeepSeek，建议让它负责写生图 Prompt、配置 `skin.json` 与校验打包，或仅用于极简几何/像素风纯矢量；不要强求纯文本模型盲写复杂人物 SVG。)*
 
-### 第一轮发给 DeepSeek 的最短提示
+| 步骤 | 你和 AI 要做的 | 关键产出 / 闸门 |
+|---|---|---|
+| **1. 角色 DNA + 15 态提案** | 把角色设定和首轮提示发给 AI（豆包 / ChatGPT / Gemini 等） | 3–4 个视觉锚点、3–4 色色板、15 态动作/道具/遮挡/热区表；**必须等用户确认后再出图** |
+| **2. 核心 3 态校准** | 先生成 `01_arrow`、`02_ibeam`、`06_size_we` 纯白底图并抠图打包 | 512px 看结构，40/48px 看桌面可读性；浅色/深色底都清晰 |
+| **3. 批量出图 + 一键切图抠图** | 分批生成其余 12 态纯白底图（支持 2×2 四宫格），用 `tools/slice_sheet.py` 或 `tools/build_chibi_svg.py` 跨平台自动抠白底加贴纸边 | 自动生成 15 张 256×256 SVG + 动效帧 |
+| **4. `skin.json` + 热区 + 校验** | 从 `skins/_template/skin.json` 复制配置，浏览器 `preview/` 校准 15 个热区 | `python3 tools/validate_skin.py <skin-id>`（Windows 用 `python`）必须 **0 errors** |
+| **5. 一键构建 + 双端即用** | 运行 `build_all.py`（Win / Mac 均可），检查验收图并安装试用 | 产出 `dist/verification/<skin-id>_sheet15.png`、`dist/windows/<皮肤名>-Windows指针包.zip` 及可导入 macOS `CursorSkin.app` 的 `skins/<skin-id>/` |
+
+### 第一轮发给豆包 / ChatGPT / Gemini 的最短提示
 
 ```text
-请先阅读 README.md、docs/MAKE_SKIN_WITH_DEEPSEEK.md、skins/_template/skin.json，
-并参考 skins/fang-black-cat/（纯矢量）与 skins/xiao-zhui/（插画贴纸）。
+请先阅读本仓库的 README.md、docs/MAKE_SKIN_WITH_DEEPSEEK.md 和 skins/_template/skin.json。
 
 我的角色设定：【角色名 + 3 个外形特征 + 性格 + 主色偏好】。
-制作路线：【A 纯矢量 / B 插画贴纸】。
+制作路线：默认走「插画贴纸路线」（生成纯 #FFFFFF 白底、无地面阴影的 Q 版图，支持 2x2 四宫格批量出图，后续用 tools/slice_sheet.py 或 tools/build_chibi_svg.py 自动切图抠白底加贴纸边）。
+我的电脑系统：【Windows 10/11 或 macOS】。
 
-现在只执行 Phase 1：输出 3–4 个视觉锚点、3–4 色色板、15 态动作创意表、风险清单。
-不要画任何 SVG。输出后停下来等我确认。
+现在只执行 Phase 1：输出 3–4 个视觉锚点、3–4 色色板、15 态动作创意表和风险清单。
+不要生成图片或代码。输出后停下来等我确认。
 ```
 
 完整版 Kickoff Prompt、批次 Prompt、校验报错自修复 Prompt 都在手册第 4 节。
@@ -118,31 +121,26 @@ skins/xiao-zhui/skin.json
 
 ## 构建与校验
 
-### 环境要求
+### 环境要求（Windows & macOS 均零第三方依赖）
 
-- macOS（建议 14 及以上）；
-- Xcode Command Line Tools（`clang`）；
-- Python 3.9+，零第三方依赖；
-- Windows 成品使用者无需构建环境。
-
-构建脚本会在 `tools/svg2png` 缺失时自动编译。也可以手动编译：
-
-```bash
-clang -O2 -fobjc-arc -framework Cocoa tools/svg2png.m -o tools/svg2png
-```
+- **Windows 10 / 11**：Python 3.9+ + 系统预装的 Microsoft Edge（或 Chrome / Brave），**无需 Mac、无需 `pip install`**；以下命令在 Windows 上把 `python3` 换成 `python` 即可。
+- **macOS 14+**：Python 3.9+ + Xcode Command Line Tools（`clang`，默认走极速进程内 `CoreSVG`；若无 `clang` 也会自动回退到 Chrome/Edge）。
+- **Linux**：Python 3.9+ + Chromium / Chrome / Edge。
 
 ### 命令速查
 
-| 目的 | 命令 |
+| 目的 | 命令（Windows 将 `python3` 换为 `python`） |
 |---|---|
+| **四宫格/九宫格 AI 图一键切图+抠白底+封装 SVG** | `python3 tools/slice_sheet.py raw.png --grid 2x2 --out-dir skins/<id>/svg --names 01_arrow,02_ibeam,03_hand,04_wait` |
+| **单张白底 AI 图抠图+加贴纸边+封装 SVG** | `python3 tools/build_chibi_svg.py raw/01_arrow.png skins/<id>/svg/01_arrow.svg` |
 | 校验单个皮肤 | `python3 tools/validate_skin.py <skin-id>` |
 | 校验全部皮肤（自动跳过 `_template`） | `python3 tools/validate_skin.py --all` |
 | 校验任意目录 | `python3 tools/validate_skin.py --path <dir>` |
-| 一键构建全部皮肤 | `python3 tools/build_all.py --all` |
+| 一键构建全部皮肤（Win 自动出 Windows 包，Mac 出双端） | `python3 tools/build_all.py --all` |
 | 一键构建单个皮肤 | `python3 tools/build_all.py <skin-id>` |
 | 只生成 15 态验收图 | `python3 tools/verify_sheet.py <skin-id>`（或 `--all`） |
 | 只打包 Windows 指针包 | `python3 tools/build_pack.py <skin-id>`（或 `--all`） |
-| 只构建统一 macOS App | `python3 tools/build_mac_app.py` |
+| 只构建统一 macOS App（仅 macOS 需要） | `python3 tools/build_mac_app.py` |
 | 启动本地预览 | `python3 -m http.server 8765` |
 
 本地预览地址：
@@ -202,14 +200,17 @@ python3 tools/build_all.py <skin-id>
 │       ├── skin.json
 │       └── svg/
 ├── tools/
-│   ├── validate_skin.py                    # 皮肤合规校验器
-│   ├── build_all.py                        # 一键构建
-│   ├── verify_sheet.py                     # 15 态验收图
-│   ├── build_pack.py                       # Windows 指针包
-│   ├── build_mac_app.py                    # 统一 macOS App
-│   ├── build_chibi_svg.py                  # 插画贴纸 → SVG
-│   ├── svg2png.m                           # CoreSVG 进程内渲染器源码
-│   └── cutout_sticker.m                    # 白底抠图 + 贴纸光环源码
+│   ├── validate_skin.py                    # 皮肤合规校验器（跨平台）
+│   ├── slice_sheet.py                      # 2×2 / 3×3 网格图一键切图 + 抠白底 + 封装 SVG（跨平台）
+│   ├── build_chibi_svg.py                  # 单张白底插画抠图 + 贴纸边 → SVG（跨平台）
+│   ├── browser_worker.py                   # Windows / Linux 零依赖无头 Edge/Chrome 渲染与抠图引擎
+│   ├── tool_utils.py                       # 跨平台后端自动路由
+│   ├── build_all.py                        # 一键构建（Win 自动出 Windows 包，Mac 出双端）
+│   ├── verify_sheet.py                     # 15 态验收图（跨平台）
+│   ├── build_pack.py                       # Windows 指针包（跨平台）
+│   ├── build_mac_app.py                    # 统一 macOS App（macOS 专用）
+│   ├── svg2png.m                           # macOS CoreSVG 极速渲染器源码
+│   └── cutout_sticker.m                    # macOS 原生贴纸抠图源码
 ├── mac-app/
 │   └── main.m                              # 原生 AppKit 皮肤中心
 ├── preview/
@@ -246,9 +247,9 @@ skins/<skin-id>/
 
 ## 常见问题
 
-### 创建皮肤一定要用 macOS 吗？
+### 创建和打包皮肤一定要用 macOS 吗？
 
-构建需要 macOS：SVG 渲染依赖系统 CoreSVG，`.app` 打包依赖 macOS bundle 与 `codesign`。Windows 用户使用成品指针包不需要 macOS。
+**不需要！Windows 10 / 11 和 macOS 都可以完整制作、抠图、校验并打包。** Windows 上只需安装 Python 3.9+，脚本会自动调用系统预装的 Microsoft Edge（或 Chrome）完成网格切图、抠白底加贴纸边、生成 5×3 验收图和打包 `Windows指针包.zip`（零 `pip install` 依赖）。唯一只在 macOS 上跑的是重新编译 `CursorSkin.app`，但 Windows 上生成的 `skins/<skin-id>/` 文件夹本身就可以直接导入现成的 macOS `CursorSkin.app` 使用。
 
 ### 为什么 `skins/_template/` 校验时会报缺少 SVG？
 

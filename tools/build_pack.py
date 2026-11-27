@@ -4,11 +4,10 @@ Extensible multi-platform cursor pack builder.
 Usage:
   python3 tools/build_pack.py fang-black-cat [--win-sizes 32,48,64,96]
 """
-import argparse, json, os, shutil, struct, subprocess, sys, tempfile, zlib
-from tool_utils import ensure_helper, list_skin_ids
+import argparse, json, os, shutil, struct, sys, zlib
+from tool_utils import list_skin_ids, render_svg_jobs
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SVG2PNG = os.path.join(ROOT, "tools", "svg2png")
 
 
 def decode_png_rgba(path):
@@ -251,7 +250,6 @@ def safe_output_stem(skin_name, skin_id, disambiguate=False):
 
 
 def build_skin(skin_id, win_sizes, disambiguate=False):
-    ensure_helper("svg2png")
     skin_dir = os.path.join(ROOT, "skins", skin_id)
     with open(os.path.join(skin_dir, "skin.json"), "r", encoding="utf-8") as f:
         skin = json.load(f)
@@ -284,14 +282,8 @@ def build_skin(skin_id, win_sizes, disambiguate=False):
             png_path = os.path.join(cache_dir, f"{sname}_{sz}.png")
             jobs.append({"svg": svg_path, "out": png_path, "size": sz})
 
-    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as tf:
-        json.dump(jobs, tf)
-        jpath = tf.name
-    try:
-        subprocess.run([SVG2PNG, jpath], check=True)
-    finally:
-        os.unlink(jpath)
-    print(f"Rendered {len(jobs)} crisp RGBA PNGs via CoreSVG.")
+    render_svg_jobs(jobs)
+    print(f"Rendered {len(jobs)} crisp RGBA PNGs.")
 
     # 2. Pack Windows .cur and .ani files
     for c in skin["cursors"]:

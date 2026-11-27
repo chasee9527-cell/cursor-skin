@@ -1,18 +1,18 @@
 ---
 name: cursor-skin-maker
-description: Design, validate, and package a 15-state macOS + Windows cursor skin from a character idea with DeepSeek. Use for cursor skin creation, hotspot calibration, animation frames, or build QA.
+description: Design, generate, validate, and package a 15-state macOS + Windows cursor skin from a character idea using a single multimodal AI (Doubao, ChatGPT, Gemini) or DeepSeek, on either Windows or macOS. Use for cursor skin creation, sprite sheet slicing, white-background die-cut sticker packaging, hotspot calibration, animation frames, or build QA.
 ---
 
 # Cursor Skin Maker
 
-把任意原创角色变成一套 **15 态、macOS + Windows 双端可用** 的鼠标指针皮肤。
+把任意原创角色变成一套 **15 态、Windows + macOS 双端均可完整制作与使用** 的鼠标指针皮肤。
 
 ## 何时使用
 
-- 用户想从零设计一套鼠标指针皮肤；
-- 用户有一张角色图/一段角色设定，想做成 `.cur/.ani` + macOS 皮肤；
-- 用户要修改 `skins/<skin-id>/`、校准热区、补动效或排错；
-- 用户要求用 DeepSeek 按五阶段流程产出皮肤。
+- 用户想在 **Windows 或 macOS** 上从零设计并打包一套 15 态鼠标指针皮肤；
+- 用户用单个支持生图的多模态 AI（豆包、ChatGPT、Gemini）直接生图 + 切图抠白底加贴纸边 + 打包；
+- 用户有一张角色图/一段角色设定，想做成 `.cur/.ani` + `Install.inf` + macOS 可导入皮肤包；
+- 用户要修改 `skins/<skin-id>/`、校准热区、补动效或排错。
 
 ## 硬性规则
 
@@ -127,25 +127,20 @@ python3 tools/build_all.py <skin-id>
 
 交付前在 macOS 与 Windows 两端都实际验证：切换、调大小、启用、还原、Windows 10/11 右键安装、Windows 7 手动替换。
 
-## 两条创作路线
+## 两条创作路线（优先路线 B）
 
-### 路线 A · 纯矢量 SVG（参考 `fang-black-cat`）
+### 路线 B · AI 生图插画贴纸（**默认首选，强烈推荐单模型一站式**，参考 `xiao-zhui`）
 
-适合：扁平、图标化、强轮廓的原创角色；追求小体积与任意缩放清晰。
+适合：所有可爱角色、Q 版人物/萌宠、商业贴纸质感。**支持生图的多模态模型（豆包 / ChatGPT / Gemini）应默认选择此路线**，不要手写复杂人物 SVG。
 
-- 直接写 256×256 SVG；
-- 双层 `<use href="#silhouette">` 做贴纸缓冲边；
-- `#silhouette` 只放 `path/ellipse/circle/rect` 等扁平图元；
-- 主体在 `[18, 238]` 安全区内；
-- 描边建议：道具外轮廓 6.0–6.8px，细节 3.8–4.4px，内部结构 2.0–2.5px。
+1. 生成 **纯 `#FFFFFF` 白底、完整全身、无地面阴影** 的高清角色图（支持单张，或按 `2×2` 四宫格 / `3×3` 九宫格批量出图以保持画风统一）；
+2. **批量四宫格一键切图 + 抠白底 + 加贴纸边封装 SVG**（Windows / macOS 通用，零第三方依赖）：
 
-### 路线 B · 插画贴纸（参考 `xiao-zhui`）
+   ```bash
+   python3 tools/slice_sheet.py raw/batch1.png --grid 2x2 --out-dir skins/<skin-id>/svg --names 01_arrow,02_ibeam,03_hand,04_wait
+   ```
 
-适合：Q 版插画、商业级角色、需要保留细线稿与柔光质感。
-
-1. 生成 **纯白背景、完整全身、无地面阴影** 的高清角色图；
-2. 用 `tools/cutout_sticker.m`（构建时自动编译为 `tools/cutout_sticker`）做白底镂空 + 贴纸光环；
-3. 用 `python3 tools/build_chibi_svg.py` 打包为 CoreSVG 兼容 SVG：
+3. **单张白底图抠图 + 贴纸边封装 SVG**（Windows / macOS 通用）：
 
    ```bash
    python3 tools/build_chibi_svg.py \
@@ -158,7 +153,17 @@ python3 tools/build_all.py <skin-id>
      --thresh 236
    ```
 
-4. `02_ibeam` 的工字杠建议用独立矢量图形放在贴纸之外；需要叠加时，在 Python 中调用 `pack_cursor_svg(..., overlay_before=..., overlay_after=...)`，不要把工字杠塞进角色贴纸里。
+4. `02_ibeam` 的工字杠建议用独立矢量图形放在贴纸之外；需要叠加时，在 Python 中调用 `pack_cursor_svg(..., overlay_before=..., overlay_after=...)`，不要把工字杠塞进角色贴纸里。`11_crosshair` 中心圆可用 `--seed 0.5,0.65` 精准镂空。
+
+### 路线 A · 纯矢量 SVG（备选，仅适合极简几何/像素/符号角色，参考 `fang-black-cat`）
+
+> 警告：纯文本模型盲写复杂 Q 版人物 SVG 极易走形，复杂角色请务必走路线 B！
+
+- 直接写 256×256 SVG；
+- 双层 `<use href="#silhouette">` 做贴纸缓冲边；
+- `#silhouette` 只放 `path/ellipse/circle/rect` 等扁平图元；
+- 主体在 `[18, 238]` 安全区内；
+- 描边建议：道具外轮廓 6.0–6.8px，细节 3.8–4.4px，内部结构 2.0–2.5px。
 
 ## 15 态可用性速查
 
@@ -236,7 +241,7 @@ skins/<skin-id>/
 - [ ] 首次打开 `.app` 若被 Gatekeeper 拦截，右键 → 打开；
 - [ ] 还原功能依赖会话快照，测试时先记录启用前状态。
 
-## 校验与构建命令（必须按顺序）
+## 校验与构建命令（Windows & macOS 通用，Windows 将 `python3` 换为 `python`）
 
 ```bash
 # 1. JSON 语法
@@ -245,7 +250,7 @@ python3 -m json.tool skins/<skin-id>/skin.json >/dev/null
 # 2. 单皮肤校验，必须 0 errors
 python3 tools/validate_skin.py <skin-id>
 
-# 3. 一键构建
+# 3. 一键构建（Windows 自动出 5x3 验收图 + Windows 指针包；macOS 额外重编 CursorSkin.app）
 python3 tools/build_all.py <skin-id>
 
 # 4. 本地预览
@@ -253,6 +258,8 @@ python3 -m http.server 8765
 # http://127.0.0.1:8765/preview/?skin=<skin-id>
 # http://127.0.0.1:8765/showcase/?skin=<skin-id>
 ```
+
+> 说明：Windows 10/11 无需 macOS，也不需要 `pip install`，脚本会自动使用系统预装的 Microsoft Edge（或 Chrome）完成切图抠图、渲染验收图和打包 `.cur/.ani` + UTF-16LE `Install.inf`。产出的 `skins/<skin-id>/` 文件夹同时可直接导入 macOS `CursorSkin.app`。
 
 辅助命令：
 

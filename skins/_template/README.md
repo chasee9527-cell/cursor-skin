@@ -191,9 +191,9 @@ python3 tools/build_all.py my-cursor-skin
 
 构建完成后检查：
 
-- `dist/verification/my-cursor-skin_sheet15.png`：15 态 5×3 验收总图；
-- `dist/windows/我的指针皮肤-Windows指针包/` 与同名 `.zip`：15 个 `.cur/.ani` + UTF-16LE `Install.inf` + `安装与Win7手动替换教程.txt`；
-- `dist/macos/CursorSkin.app` 与 `dist/macos/CursorSkin-macOS.zip`：统一皮肤中心（包含全部内置皮肤）。
+- `dist/verification/my-cursor-skin_sheet15.png`：15 态 5×3 验收总图（Windows & macOS 均生成）；
+- `dist/windows/我的指针皮肤-Windows指针包/` 与同名 `.zip`：15 个 `.cur/.ani` + UTF-16LE `Install.inf` + `安装与Win7手动替换教程.txt`（Windows & macOS 均生成）；
+- `dist/macos/CursorSkin.app` 与 `dist/macos/CursorSkin-macOS.zip`：统一皮肤中心（macOS 上自动重编；Windows 上自动跳过，生成的 `skins/my-cursor-skin/` 目录可直接导入现成 macOS `CursorSkin.app`）。
 
 也可以只跑某一步：
 

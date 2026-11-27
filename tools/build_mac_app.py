@@ -5,7 +5,7 @@ Usage:
   python3 tools/build_mac_app.py
 """
 import json, os, shutil, subprocess, sys, tempfile
-from tool_utils import ensure_helper, list_skin_ids
+from tool_utils import ensure_helper, is_macos, list_skin_ids
 from validate_skin import validate
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -49,6 +49,11 @@ def build_icns(hero_svg, icns_out):
 
 
 def build_mac_app():
+    if not is_macos():
+        raise SystemExit(
+            "tools/build_mac_app.py requires macOS (AppKit/CoreSVG). "
+            "On Windows/Linux, run `python tools/build_all.py <skin-id>` to build the Windows pack and importable macOS skin folder."
+        )
     ids = list_skin_ids()
     if not ids:
         raise RuntimeError("No skins found")
