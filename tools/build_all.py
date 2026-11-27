@@ -1,12 +1,25 @@
 #!/usr/bin/env python3
-"""One-command master build for any cursor skin: Windows pack + macOS App + 15-grid verification sheet."""
-import os, subprocess, sys
+"""Validate and build selected Windows packs and the unified macOS application."""
+import argparse
+import subprocess
+import sys
+from tool_utils import ROOT
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-skin_id = sys.argv[1] if len(sys.argv) > 1 else "fang-black-cat"
+def main():
+    parser = argparse.ArgumentParser()
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("skin_id", nargs="?")
+    group.add_argument("--all", action="store_true")
+    parser.add_argument("--skip-mac", action="store_true")
+    args = parser.parse_args()
+    selected = args.skin_id or "--all"
+    for script in ("validate_skin.py", "verify_sheet.py", "build_pack.py"):
+        print(f"==> tools/{script} {selected}", flush=True)
+        subprocess.run([sys.executable, str(ROOT / "tools" / script), selected], check=True)
+    if not args.skip_mac:
+        print("==> tools/build_mac_app.py", flush=True)
+        subprocess.run([sys.executable, str(ROOT / "tools" / "build_mac_app.py")], check=True)
+    print("Build complete.")
 
-for script in ["verify_sheet.py", "build_pack.py", "build_mac_app.py"]:
-    print(f"\n==> Running tools/{script} {skin_id}")
-    subprocess.run([sys.executable, os.path.join(ROOT, "tools", script), skin_id], check=True)
-
-print(f"\nAll artifacts built cleanly for skin '{skin_id}'!")
+if __name__ == "__main__":
+    main()

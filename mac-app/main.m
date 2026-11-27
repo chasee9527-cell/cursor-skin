@@ -160,11 +160,16 @@ static NSDictionary *readCursor(CGSConnectionID cid, NSString *name, BOOL saveIm
     return cursorSnapshot(size, hot, frames, delay, images, saveImages);
 }
 
+// The regression harness switches this off and uses UUID-scoped cursor names.
+static BOOL cursorWritesAreGlobal = YES;
+static NSInteger failWriteAfter = -1;
 static BOOL writeCursor(CGSConnectionID cid, NSString *name, NSDictionary *snapshot, NSArray *images) {
+    if (failWriteAfter == 0) { failWriteAfter = -1; return NO; }
+    if (failWriteAfter > 0) failWriteAfter--;
     id key = snapshot[@"key"];
     CGError err;
     if ([key isEqual:@"absent"]) {
-        err = pRemCursor(cid, name.UTF8String, true);
+        err = pRemCursor(cid, name.UTF8String, cursorWritesAreGlobal);
     } else {
         if (!images) {
             NSMutableArray *decoded = [NSMutableArray array];
@@ -182,7 +187,7 @@ static BOOL writeCursor(CGSConnectionID cid, NSString *name, NSDictionary *snaps
         if (!images.count || !fc) return NO;
         if (![cursorSnapshot(size, hot, fc, fd, images, NO)[@"key"] isEqual:key]) return NO;
         int seed = 0;
-        err = pRegCursor(cid, name.UTF8String, true, true, size, hot, fc, fd,
+        err = pRegCursor(cid, name.UTF8String, cursorWritesAreGlobal, cursorWritesAreGlobal, size, hot, fc, fd,
                          (__bridge CFArrayRef)images, &seed);
         fprintf(stderr, "%s register=%d fc=%lu fd=%.3f\n", name.UTF8String, err, (unsigned long)fc, fd);
     }
@@ -190,19 +195,31 @@ static BOOL writeCursor(CGSConnectionID cid, NSString *name, NSDictionary *snaps
     return err == kCGErrorSuccess;
 }
 
+static BOOL validCursorKey(id key) {
+    if ([key isEqual:@"absent"]) return YES;
+    if (![key isKindOfClass:NSDictionary.class]) return NO;
+    for (NSString *field in @[@"w",@"h",@"x",@"y",@"fc",@"fd"]) if (![key[field] isKindOfClass:NSNumber.class] || !isfinite([key[field] doubleValue])) return NO;
+    if ([key[@"w"] doubleValue] <= 0 || [key[@"h"] doubleValue] <= 0 || [key[@"fc"] integerValue] < 1 || [key[@"fd"] doubleValue] < 0 || ![key[@"reps"] isKindOfClass:NSArray.class] || ![key[@"reps"] count]) return NO;
+    for (id rep in key[@"reps"]) {
+        if (![rep isKindOfClass:NSArray.class] || [rep count] != 3 || ![rep[0] isKindOfClass:NSNumber.class] || ![rep[1] isKindOfClass:NSNumber.class] || ![rep[2] isKindOfClass:NSData.class] || [rep[2] length] != CC_SHA256_DIGEST_LENGTH) return NO;
+    }
+    return YES;
+}
 static BOOL validJournal(NSDictionary *state, NSString *skinID) {
-    if (![state[@"version"] isEqual:@1] || ![state[@"skinId"] isEqual:skinID] ||
-        ![state[@"session"] isKindOfClass:NSString.class] ||
+    if (![state isKindOfClass:NSDictionary.class] || ![state[@"version"] isEqual:@1] ||
+        ![state[@"skinId"] isKindOfClass:NSString.class] || ![state[@"active"] isKindOfClass:NSNumber.class] ||
+        ![state[@"size"] isKindOfClass:NSNumber.class] || ![state[@"session"] isKindOfClass:NSString.class] ||
         ![state[@"entries"] isKindOfClass:NSDictionary.class]) return NO;
-    for (NSString *name in state[@"entries"]) {
-        NSDictionary *entry = state[@"entries"][name];
-        if (![entry isKindOfClass:NSDictionary.class] ||
-            ![entry[@"base"] isKindOfClass:NSDictionary.class] || !entry[@"owned"]) return NO;
+    for (id name in state[@"entries"]) {
+        if (![name isKindOfClass:NSString.class] || ![name length]) return NO;
+        id entry = state[@"entries"][name];
+        if (![entry isKindOfClass:NSDictionary.class] || ![entry[@"base"] isKindOfClass:NSDictionary.class] ||
+            !validCursorKey(entry[@"owned"]) || (entry[@"pending"] && !validCursorKey(entry[@"pending"]))) return NO;
         NSDictionary *base = entry[@"base"];
+        if (!validCursorKey(base[@"key"])) return NO;
         if ([base[@"key"] isEqual:@"absent"]) continue;
-        if (![base[@"key"] isKindOfClass:NSDictionary.class] ||
-            ![base[@"pngs"] isKindOfClass:NSArray.class] || ![base[@"pngs"] count]) return NO;
-        for (NSData *png in base[@"pngs"]) if (![png isKindOfClass:NSData.class]) return NO;
+        if (![base[@"pngs"] isKindOfClass:NSArray.class] || [base[@"pngs"] count] != [base[@"key"][@"reps"] count]) return NO;
+        for (id png in base[@"pngs"]) if (![png isKindOfClass:NSData.class]) return NO;
     }
     return YES;
 }
@@ -237,12 +254,11 @@ static NSString *loginSession(void) {
 }
 
 - (NSString *)appSupportDir {
-    return [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/FangCatCursor"];
+    return [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/CursorSkinManager"];
 }
 
 - (NSString *)journalPath {
-    return [[self appSupportDir] stringByAppendingPathComponent:
-            [NSString stringWithFormat:@"slots-%@.plist", self.skin[@"id"]]];
+    return [[self appSupportDir] stringByAppendingPathComponent:@"slots-state.plist"];
 }
 
 - (NSDictionary *)legacyState {
@@ -252,9 +268,9 @@ static NSString *loginSession(void) {
 - (NSDictionary *)readSavedState {
     if ([[NSFileManager defaultManager] fileExistsAtPath:[self journalPath]]) {
         NSDictionary *journal = [NSDictionary dictionaryWithContentsOfFile:[self journalPath]];
-        return [journal[@"session"] isEqual:loginSession()] ? journal : nil;
+        return validJournal(journal, nil) && [journal[@"session"] isEqual:loginSession()] ? journal : nil;
     }
-    return [self legacyState];
+    return nil;
 }
 
 - (BOOL)persistEntries:(NSDictionary *)entries size:(NSInteger)size legacy:(BOOL)legacy {
@@ -315,11 +331,11 @@ static NSString *loginSession(void) {
             if (!current || before[name]) return 0;
             NSDictionary *old = previous[name];
             BOOL owned = [current[@"key"] isEqual:old[@"owned"]] || [current[@"key"] isEqual:old[@"pending"]];
-            if (old && !owned && ![current[@"key"] isEqual:old[@"base"][@"key"]]) {
+            if (old && !owned) {
                 self.lastStatus = [NSString stringWithFormat:@"已保留外部更改：%@", name];
                 return 0;
             }
-            NSDictionary *base = owned ? old[@"base"] : current;
+            NSDictionary *base = old ? old[@"base"] : current;
             if (!base) return 0;
             before[name] = current;
             prepared[name] = @{@"base":base, @"owned":current[@"key"], @"pending":target[@"key"]};
@@ -327,7 +343,22 @@ static NSString *loginSession(void) {
             [names addObject:name];
         }
     }
-    if (!names.count || ![self persistEntries:prepared size:size legacy:legacy]) return 0;
+    NSUInteger targetCount = names.count;
+    // Include retired slots in the same transaction, restoring their original base.
+    for (NSString *name in previous) {
+        if (targets[name]) continue;
+        NSDictionary *old = previous[name], *current = readCursor(cid, name, YES);
+        if (!current || (![current[@"key"] isEqual:old[@"owned"]] &&
+                         ![current[@"key"] isEqual:old[@"pending"]])) {
+            self.lastStatus = [NSString stringWithFormat:@"已保留外部更改：%@", name];
+            return 0;
+        }
+        before[name] = current;
+        prepared[name] = @{@"base":old[@"base"], @"owned":current[@"key"], @"pending":old[@"base"][@"key"]};
+        targets[name] = @{@"snapshot":old[@"base"], @"retired":@YES};
+        [names addObject:name];
+    }
+    if (!targetCount || ![self persistEntries:prepared size:size legacy:legacy]) return 0;
     NSMutableArray *written = [NSMutableArray array];
     NSMutableDictionary *committed = [previous mutableCopy];
     NSUInteger verified = 0;
@@ -337,20 +368,21 @@ static NSString *loginSession(void) {
         if (!current) break;
         if (![current[@"key"] isEqual:target[@"key"]]) {
             if (![current[@"key"] isEqual:before[name][@"key"]]) break;
-            if (!writeCursor(cid, name, target, targets[name][@"images"])) break;
             [written addObject:name];
+            if (!writeCursor(cid, name, target, targets[name][@"images"])) break;
             if (![[readCursor(cid,name,NO) objectForKey:@"key"] isEqual:target[@"key"]]) {
                 fprintf(stderr, "%s registration readback mismatch\n",name.UTF8String);
                 break;
             }
         }
-        committed[name] = @{@"base":prepared[name][@"base"], @"owned":target[@"key"]};
+        if ([targets[name][@"retired"] boolValue]) [committed removeObjectForKey:name];
+        else committed[name] = @{@"base":prepared[name][@"base"], @"owned":target[@"key"]};
         verified++;
     }
     if (verified == names.count && [self persistEntries:committed size:size legacy:legacy]) {
         self.isEnabled = YES;
         self.lastStatus = [NSString stringWithFormat:@"已启用 · %lu 个槽位 · %ld pt", (unsigned long)verified, (long)size];
-        return verified;
+        return targetCount;
     }
     NSMutableDictionary *remaining = [previous mutableCopy];
     for (NSString *name in written.reverseObjectEnumerator) {
@@ -360,8 +392,12 @@ static NSString *loginSession(void) {
             [[readCursor(cid,name,NO) objectForKey:@"key"] isEqual:before[name][@"key"]]) continue;
         remaining[name] = prepared[name];
     }
-    BOOL saved = [self persistEntries:remaining size:[state[@"size"] integerValue] legacy:legacy];
-    self.isEnabled = remaining.count > 0 || !saved;
+    BOOL saved;
+    if ([remaining isEqual:previous] && state) {
+        NSData *data = [NSPropertyListSerialization dataWithPropertyList:state format:NSPropertyListBinaryFormat_v1_0 options:0 error:nil];
+        saved = data && [data writeToFile:self.journalPath options:NSDataWritingAtomic error:nil];
+    } else saved = [self persistEntries:remaining size:[state[@"size"] integerValue] legacy:legacy];
+    self.isEnabled = saved && [remaining isEqual:previous] && [state[@"skinId"] isEqual:self.skin[@"id"]] && [state[@"active"] boolValue];
     self.lastStatus = saved && [remaining isEqual:previous] ? @"启用未完成，已撤回本次更改" : @"启用未完成，已保留恢复记录";
     return 0;
 }
@@ -438,9 +474,7 @@ static NSString *loginSession(void) {
 }
 
 - (NSString *)launchAgentPath {
-    NSString *skinId = self.skin[@"id"] ?: @"cursor-skin";
-    return [[self launchAgentsDir] stringByAppendingPathComponent:
-            [NSString stringWithFormat:@"com.fangcat.cursor.%@.plist", skinId]];
+    return [[self launchAgentsDir] stringByAppendingPathComponent:@"com.cursorskin.manager.plist"];
 }
 
 - (BOOL)isLaunchAgentInstalled {
@@ -460,14 +494,83 @@ static NSString *loginSession(void) {
     NSString *execPath = [[NSBundle mainBundle] executablePath];
     NSString *skinId = self.skin[@"id"] ?: @"cursor-skin";
     NSDictionary *plist = @{
-        @"Label": [NSString stringWithFormat:@"com.fangcat.cursor.%@", skinId],
-        @"ProgramArguments": @[execPath, @"--apply-and-exit", @"--size", [NSString stringWithFormat:@"%ld", (long)ptSize]],
+        @"Label": @"com.cursorskin.manager",
+        @"ProgramArguments": @[execPath, @"--apply-and-exit", @"--skin", skinId, @"--size", [NSString stringWithFormat:@"%ld", (long)ptSize]],
         @"RunAtLoad": @YES,
     };
     [plist writeToFile:plistPath atomically:YES];
 }
 
 @end
+
+// Validate imported and bundled resources before the UI or cursor engine consumes them.
+static BOOL safeStem(NSString *s) {
+    return [s isKindOfClass:NSString.class] && s.length && ![s isEqual:@"."] && ![s isEqual:@".."] && [s.lastPathComponent isEqual:s] && ![s containsString:@"/"];
+}
+static NSDictionary *loadSkinAtPath(NSString *dir) {
+    NSData *data = [NSData dataWithContentsOfFile:[dir stringByAppendingPathComponent:@"skin.json"]];
+    id skin = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
+    if (![skin isKindOfClass:NSDictionary.class]) return nil;
+    NSString *sid = skin[@"id"];
+    NSRegularExpression *pattern = [NSRegularExpression regularExpressionWithPattern:@"^[a-z0-9]+(?:-[a-z0-9]+)*$" options:0 error:nil];
+    if (![sid isKindOfClass:NSString.class] || ![pattern firstMatchInString:sid options:0 range:NSMakeRange(0,sid.length)] ||
+        ![skin[@"name"] isKindOfClass:NSString.class] || ![skin[@"subtitle"] isKindOfClass:NSString.class] ||
+        ![skin[@"tagline"] isKindOfClass:NSString.class] || ![skin[@"version"] isKindOfClass:NSString.class] ||
+        ![skin[@"defaultLogicalSize"] isKindOfClass:NSNumber.class] || [skin[@"defaultLogicalSize"] integerValue] < 28 || [skin[@"defaultLogicalSize"] integerValue] > 64 ||
+        ![skin[@"palette"] isKindOfClass:NSDictionary.class] || ![skin[@"cursors"] isKindOfClass:NSArray.class] || [skin[@"cursors"] count] != 15) return nil;
+    for (NSString *key in @[@"ink",@"accent",@"cream",@"stickerBg",@"canvasBg",@"cardBg"]) {
+        id color = skin[@"palette"][key];
+        if (![color isKindOfClass:NSString.class] || [color length] != 7 || ![color hasPrefix:@"#"]) return nil;
+    }
+    NSMutableSet *slots = [NSMutableSet set], *ids = [NSMutableSet set], *cursorIDs = [NSMutableSet set];
+    NSSet *required = [NSSet setWithArray:@[@"Arrow",@"IBeam",@"Hand",@"Wait",@"No",@"SizeWE",@"SizeNS",@"SizeNWSE",@"SizeNESW",@"SizeAll",@"Crosshair",@"NWPen",@"Help",@"AppStarting",@"UpArrow"]];
+    for (id c in skin[@"cursors"]) {
+        if (![c isKindOfClass:NSDictionary.class] || !safeStem(c[@"file"]) || !safeStem(c[@"id"]) ||
+            ![c[@"label"] isKindOfClass:NSString.class] || ![c[@"winSlot"] isKindOfClass:NSString.class] || [slots containsObject:c[@"winSlot"]] || [cursorIDs containsObject:c[@"id"]] ||
+            ![c[@"hotspot"] isKindOfClass:NSArray.class] || [c[@"hotspot"] count] != 2 ||
+            ![c[@"macIds"] isKindOfClass:NSArray.class]) return nil;
+        [slots addObject:c[@"winSlot"]]; [cursorIDs addObject:c[@"id"]];
+        for (id coord in c[@"hotspot"]) if (![coord isKindOfClass:NSNumber.class] || [coord doubleValue] < 0 || [coord doubleValue] > 255) return nil;
+        for (id mid in c[@"macIds"]) {
+            if (![mid isKindOfClass:NSString.class] || ![mid length] || [ids containsObject:mid]) return nil;
+            [ids addObject:mid];
+        }
+        if (![c[@"winSlot"] isEqual:@"NWPen"] && ![c[@"macIds"] count]) return nil;
+        id frames = c[@"frames"];
+        if (frames && (![frames isKindOfClass:NSArray.class] || [frames count] < 2 || ![c[@"frameDurationMs"] isKindOfClass:NSNumber.class] || [c[@"frameDurationMs"] doubleValue] <= 0)) return nil;
+        NSArray *files = [@[c[@"file"]] arrayByAddingObjectsFromArray:frames ?: @[]];
+        for (id file in files) {
+            if (!safeStem(file)) return nil;
+            NSString *path = [[dir stringByAppendingPathComponent:@"svg"] stringByAppendingPathComponent:[file stringByAppendingPathExtension:@"svg"]];
+            NSXMLDocument *xml = [[NSXMLDocument alloc] initWithContentsOfURL:[NSURL fileURLWithPath:path] options:0 error:nil];
+            NSXMLElement *root = xml.rootElement;
+            NSString *viewBox = [[root attributeForName:@"viewBox"] stringValue];
+            NSArray *raw = [viewBox componentsSeparatedByCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@" ,\t\r\n"]];
+            NSMutableArray *parts = [NSMutableArray array]; for (NSString *part in raw) if (part.length) [parts addObject:part];
+            if (![root.localName ?: root.name isEqualToString:@"svg"] || ![parts isEqual:@[@"0",@"0",@"256",@"256"]]) return nil;
+        }
+    }
+    return [slots isEqual:required] ? skin : nil;
+}
+static NSString *bundledSkinsDir(void) { return [[[NSBundle mainBundle] resourcePath] stringByAppendingPathComponent:@"skins"]; }
+static NSString *importedSkinsDir(void) { return [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/CursorSkinManager/imported-skins"]; }
+static NSArray<NSDictionary *> *discoverSkins(BOOL includeImported) {
+    NSMutableArray *found = [NSMutableArray array];
+    NSMutableSet *ids = [NSMutableSet set];
+    NSArray *roots = includeImported ? @[bundledSkinsDir(), importedSkinsDir()] : @[bundledSkinsDir()];
+    NSFileManager *fm = NSFileManager.defaultManager;
+    for (NSString *root in roots) {
+        for (NSString *name in [[fm contentsOfDirectoryAtPath:root error:nil] sortedArrayUsingSelector:@selector(compare:)]) {
+            if ([name hasPrefix:@"_"]) continue;
+            NSString *dir = [root stringByAppendingPathComponent:name];
+            NSDictionary *skin = loadSkinAtPath(dir);
+            if (!skin || ![skin[@"id"] isEqual:name] || [ids containsObject:name]) continue;
+            [ids addObject:name];
+            [found addObject:@{@"skin":skin, @"path":dir, @"imported":@([root isEqual:importedSkinsDir()])}];
+        }
+    }
+    return found;
+}
 
 // --- Custom rounded card view ---
 @interface CardView : NSView
@@ -504,22 +607,25 @@ static NSString *loginSession(void) {
 @property (nonatomic, strong) NSColor *accentColor;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSImageView *> *animViews;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSArray<NSImage *> *> *animFrames;
-@property (nonatomic, assign) NSInteger animTick;
+@property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *animDurations;
+@property (nonatomic, strong) NSArray<NSDictionary *> *skins;
+@property (nonatomic, assign) NSInteger selectedSkin;
+@property (nonatomic, strong) NSView *sidebar;
+@property (nonatomic, assign) NSTimeInterval animStart;
 @property (nonatomic, assign) NSInteger currentSize;
 @end
 
 @implementation AppDelegate
 
 - (void)applicationDidFinishLaunching:(NSNotification *)notification {
-    NSString *skinDir = [[[NSBundle mainBundle] resourcePath] stringByAppendingPathComponent:@"skin"];
-    self.manager = [[SkinManager alloc] initWithSkinDir:skinDir];
-    if (!self.manager.skin) {
-        NSAlert *a = [[NSAlert alloc] init];
-        a.messageText = @"未找到皮肤配置 skin.json";
-        [a runModal];
-        [NSApp terminate:nil];
-        return;
+    self.skins = discoverSkins(YES);
+    if (!self.skins.count) {
+        NSAlert *a = [[NSAlert alloc] init]; a.messageText = @"未找到有效皮肤"; [a runModal]; [NSApp terminate:nil]; return;
     }
+    self.selectedSkin = 0;
+    self.manager = [[SkinManager alloc] initWithSkinDir:self.skins[0][@"path"]];
+    NSString *activeID = [self.manager readSavedState][@"skinId"];
+    for (NSUInteger i = 0; i < self.skins.count; i++) if ([self.skins[i][@"skin"][@"id"] isEqual:activeID]) { self.selectedSkin = i; self.manager = [[SkinManager alloc] initWithSkinDir:self.skins[i][@"path"]]; break; }
 
     NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
     NSInteger savedSz = [ud integerForKey:@"cursorLogicalSize"];
@@ -530,16 +636,17 @@ static NSString *loginSession(void) {
     self.currentSize = (savedSz >= 28 && savedSz <= 64) ? savedSz : ([self.manager.skin[@"defaultLogicalSize"] integerValue] ?: 40);
     self.animViews = [NSMutableDictionary dictionary];
     self.animFrames = [NSMutableDictionary dictionary];
+    self.animDurations = [NSMutableDictionary dictionary];
+    self.animStart = NSProcessInfo.processInfo.systemUptime;
 
     [self buildWindow];
 
     // Gentle live preview timer for all animated cursor cards
-    [NSTimer scheduledTimerWithTimeInterval:0.20 repeats:YES block:^(NSTimer * _Nonnull timer) {
-        self.animTick = (self.animTick + 1) % 4;
+    [NSTimer scheduledTimerWithTimeInterval:0.04 repeats:YES block:^(NSTimer * _Nonnull timer) {
         for (NSString *cid in self.animViews) {
             NSArray<NSImage *> *frames = self.animFrames[cid];
             if (frames.count > 0) {
-                self.animViews[cid].image = frames[self.animTick % frames.count];
+                self.animViews[cid].image = frames[(NSUInteger)((NSProcessInfo.processInfo.systemUptime - self.animStart) / self.animDurations[cid].doubleValue) % frames.count];
             }
         }
     }];
@@ -563,7 +670,9 @@ static NSString *loginSession(void) {
     self.accentColor = accent;
 
     CGFloat W = 540, H = 640;
-    NSRect frame = NSMakeRect(0, 0, W, H);
+    if (self.window) { [self.window orderOut:nil]; self.window = nil; }
+    [self.animViews removeAllObjects]; [self.animFrames removeAllObjects]; [self.animDurations removeAllObjects];
+    NSRect frame = NSMakeRect(0, 0, W + 190, H);
     self.window = [[NSWindow alloc] initWithContentRect:frame
                                               styleMask:(NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable)
                                                 backing:NSBackingStoreBuffered
@@ -572,7 +681,12 @@ static NSString *loginSession(void) {
     self.window.backgroundColor = canvasBg;
     [self.window center];
 
-    NSView *root = self.window.contentView;
+    NSView *container = self.window.contentView;
+    self.sidebar = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 190, H)];
+    [container addSubview:self.sidebar];
+    [self buildSidebar];
+    NSView *root = [[NSView alloc] initWithFrame:NSMakeRect(190, 0, W, H)];
+    [container addSubview:root];
     root.wantsLayer = YES;
     root.layer.backgroundColor = canvasBg.CGColor;
 
@@ -648,6 +762,7 @@ static NSString *loginSession(void) {
             }
             self.animViews[c[@"id"]] = iv;
             self.animFrames[c[@"id"]] = imgs;
+            self.animDurations[c[@"id"]] = @([c[@"frameDurationMs"] doubleValue] / 1000.0);
         }
 
         NSTextField *lbl = [NSTextField labelWithString:c[@"label"]];
@@ -676,7 +791,7 @@ static NSString *loginSession(void) {
     self.sizeSlider.continuous = YES;
     [sizeCard addSubview:self.sizeSlider];
 
-    NSArray *presets = @[@{@"t": @"小", @"v": @32}, @{@"t": @"标准", @"v": @40}, @{@"t": @"略大", @"v": @48}, @{@"t": @"大", @"v": @56}];
+    NSArray *presets = @[@{@"t": @"32", @"v": @32}, @{@"t": @"40", @"v": @40}, @{@"t": @"48", @"v": @48}, @{@"t": @"56", @"v": @56}];
     for (NSInteger p = 0; p < (NSInteger)presets.count; p++) {
         NSButton *pb = [NSButton buttonWithTitle:presets[p][@"t"] target:self action:@selector(onPresetClicked:)];
         pb.tag = [presets[p][@"v"] integerValue];
@@ -737,6 +852,63 @@ static NSString *loginSession(void) {
     [NSApp activateIgnoringOtherApps:YES];
 }
 
+- (void)buildSidebar {
+    for (NSView *view in [self.sidebar.subviews copy]) [view removeFromSuperview];
+    self.sidebar.wantsLayer = YES;
+    self.sidebar.layer.backgroundColor = [NSColor colorWithWhite:0.94 alpha:1].CGColor;
+    NSTextField *heading = [NSTextField labelWithString:@"皮肤"];
+    heading.frame = NSMakeRect(14, 600, 160, 24); heading.font = [NSFont boldSystemFontOfSize:17]; [self.sidebar addSubview:heading];
+    NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(0, 100, 190, 490)];
+    scroll.hasVerticalScroller = YES; scroll.drawsBackground = NO;
+    CGFloat height = MAX(490, self.skins.count * 68);
+    NSView *list = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 180, height)];
+    NSString *activeID = [self.manager readSavedState][@"skinId"];
+    for (NSUInteger i = 0; i < self.skins.count; i++) {
+        NSDictionary *item = self.skins[i], *skin = item[@"skin"];
+        CGFloat y = height - (i + 1) * 68;
+        NSString *badge = [skin[@"id"] isEqual:activeID] ? @" · 已启用" : @"";
+        NSString *title = [NSString stringWithFormat:@"%@\n%@%@%@", skin[@"name"], [item[@"imported"] boolValue] ? @"已导入" : @"内置", badge, i == self.selectedSkin ? @" · 选中" : @""];
+        NSButton *button = [NSButton buttonWithTitle:title target:self action:@selector(selectSkin:)];
+        button.frame = NSMakeRect(6,y,174,64); button.tag = i; button.bezelStyle = NSBezelStyleRounded;
+        button.image = renderSVGToNSImage([item[@"path"] stringByAppendingPathComponent:@"svg/01_arrow.svg"],40);
+        button.imagePosition = NSImageLeft; button.font = [NSFont systemFontOfSize:11];
+        [list addSubview:button];
+    }
+    scroll.documentView = list; [self.sidebar addSubview:scroll];
+    NSButton *add = [NSButton buttonWithTitle:@"+ 导入皮肤文件夹…" target:self action:@selector(importSkin:)]; add.frame = NSMakeRect(8,52,174,32); [self.sidebar addSubview:add];
+    NSButton *remove = [NSButton buttonWithTitle:@"移除已导入皮肤" target:self action:@selector(removeSkin:)]; remove.frame = NSMakeRect(8,16,174,30); remove.enabled = [self.skins[self.selectedSkin][@"imported"] boolValue]; [self.sidebar addSubview:remove];
+}
+- (void)selectSkin:(NSButton *)sender {
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(applyNow) object:nil];
+    self.selectedSkin = sender.tag;
+    self.manager = [[SkinManager alloc] initWithSkinDir:self.skins[self.selectedSkin][@"path"]];
+    [self buildWindow];
+}
+- (void)importSkin:(id)sender {
+    NSOpenPanel *panel = [NSOpenPanel openPanel]; panel.canChooseDirectories = YES; panel.canChooseFiles = NO; panel.allowsMultipleSelection = NO;
+    if ([panel runModal] != NSModalResponseOK) return;
+    NSString *source = panel.URL.path; NSDictionary *skin = loadSkinAtPath(source);
+    NSString *sid = skin[@"id"];
+    BOOL duplicate = NO; for (NSDictionary *item in self.skins) if ([item[@"skin"][@"id"] isEqual:sid]) duplicate = YES;
+    if (!skin || duplicate) { NSAlert *a = [[NSAlert alloc] init]; a.messageText = duplicate ? @"皮肤 ID 已存在" : @"皮肤配置或 SVG 无效"; [a runModal]; return; }
+    NSFileManager *fm = NSFileManager.defaultManager; NSError *error = nil;
+    [fm createDirectoryAtPath:importedSkinsDir() withIntermediateDirectories:YES attributes:nil error:&error];
+    NSString *destination = [importedSkinsDir() stringByAppendingPathComponent:sid];
+    if (error || ![fm copyItemAtPath:source toPath:destination error:&error]) { NSAlert *a = [[NSAlert alloc] init]; a.messageText = @"导入失败"; a.informativeText = error.localizedDescription ?: @""; [a runModal]; return; }
+    self.skins = discoverSkins(YES);
+    for (NSUInteger i = 0; i < self.skins.count; i++) if ([self.skins[i][@"skin"][@"id"] isEqual:sid]) { self.selectedSkin = i; break; }
+    self.manager = [[SkinManager alloc] initWithSkinDir:self.skins[self.selectedSkin][@"path"]]; [self buildWindow];
+}
+- (void)removeSkin:(id)sender {
+    NSDictionary *item = self.skins[self.selectedSkin];
+    if (![item[@"imported"] boolValue]) return;
+    if (self.manager.isEnabled) { NSAlert *a = [[NSAlert alloc] init]; a.messageText = @"请先还原正在使用的皮肤"; [a runModal]; return; }
+    NSError *error = nil;
+    if (![NSFileManager.defaultManager removeItemAtPath:item[@"path"] error:&error]) { NSAlert *a = [[NSAlert alloc] init]; a.messageText = @"移除失败"; a.informativeText = error.localizedDescription ?: @""; [a runModal]; return; }
+    self.skins = discoverSkins(YES); self.selectedSkin = 0;
+    self.manager = [[SkinManager alloc] initWithSkinDir:self.skins[0][@"path"]]; [self buildWindow];
+}
+
 - (void)applyNow {
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(applyNow) object:nil];
     NSInteger n = [self.manager changeCursorsAtSize:self.currentSize restore:NO];
@@ -748,6 +920,7 @@ static NSString *loginSession(void) {
     }
     self.statusLabel.stringValue = self.manager.lastStatus;
     self.statusLabel.textColor = n > 0 ? self.accentColor : colorFromHex(@"#E05A4E", 1.0);
+    [self buildSidebar];
 }
 
 - (void)onEnableClicked:(id)sender {
@@ -761,6 +934,7 @@ static NSString *loginSession(void) {
     self.loginCheck.state = [self.manager isLaunchAgentInstalled] ? NSControlStateValueOn : NSControlStateValueOff;
     self.statusLabel.stringValue = self.manager.lastStatus;
     self.statusLabel.textColor = n >= 0 ? self.mutedColor : colorFromHex(@"#E05A4E", 1.0);
+    [self buildSidebar];
 }
 
 - (void)onSizeChanged:(NSSlider *)slider {
@@ -783,6 +957,9 @@ static NSString *loginSession(void) {
 }
 
 - (void)onLoginToggle:(NSButton *)chk {
+    if (chk.state == NSControlStateValueOn && !self.manager.isEnabled) {
+        chk.state = NSControlStateValueOff; self.statusLabel.stringValue = @"请先启用选中的皮肤"; return;
+    }
     [self.manager setLaunchAtLogin:(chk.state == NSControlStateValueOn) logicalSize:self.currentSize];
 }
 
@@ -799,21 +976,30 @@ int main(int argc, const char *argv[]) {
         BOOL restoreAndExit = NO;
         BOOL selfTest = NO;
         NSInteger cliSize = 40;
+        NSString *requestedSkin = nil; BOOL all = NO;
         for (int i = 1; i < argc; i++) {
             if (strcmp(argv[i], "--apply-and-exit") == 0) applyAndExit = YES;
             else if (strcmp(argv[i], "--restore-and-exit") == 0) restoreAndExit = YES;
             else if (strcmp(argv[i], "--self-test") == 0) selfTest = YES;
             else if (strcmp(argv[i], "--size") == 0 && i + 1 < argc) cliSize = atoi(argv[++i]);
+            else if (strcmp(argv[i], "--skin") == 0 && i + 1 < argc) requestedSkin = [NSString stringWithUTF8String:argv[++i]];
+            else if (strcmp(argv[i], "--all") == 0) all = YES;
+            else { fprintf(stderr, "Unknown or incomplete argument: %s\n", argv[i]); return 2; }
         }
-        if (applyAndExit + restoreAndExit + selfTest > 1 || cliSize < 28 || cliSize > 64) {
+        if (applyAndExit + restoreAndExit + selfTest > 1 || cliSize < 28 || cliSize > 64 || (all && requestedSkin) || (all && !selfTest) || (applyAndExit && !requestedSkin)) {
             fprintf(stderr, "Choose one operation and a size between 28 and 64 pt.\n");
             return 2;
         }
         if (applyAndExit || restoreAndExit || selfTest) {
-            NSString *skinDir = [[[NSBundle mainBundle] resourcePath] stringByAppendingPathComponent:@"skin"];
-            SkinManager *mgr = [[SkinManager alloc] initWithSkinDir:skinDir];
-            if (!mgr.skin) { fprintf(stderr, "Missing bundled skin.json\n"); return 2; }
+            NSArray *skins = discoverSkins(!selfTest);
+            if (!skins.count) { fprintf(stderr, "No valid skins found\n"); return 2; }
+            NSDictionary *selected = nil;
+            if (requestedSkin) for (NSDictionary *item in skins) if ([item[@"skin"][@"id"] isEqual:requestedSkin]) { selected = item; break; }
+            if (requestedSkin && !selected) { fprintf(stderr, "Skin not found: %s\n", requestedSkin.UTF8String); return 2; }
             if (selfTest) {
+                NSArray *toTest = selected ? @[selected] : skins;
+                for (NSDictionary *item in toTest) {
+                SkinManager *mgr = [[SkinManager alloc] initWithSkinDir:item[@"path"]];
                 NSInteger ok = 0;
                 for (NSDictionary *cur in mgr.skin[@"cursors"]) {
                     NSArray *images = [mgr imagesForCursor:cur size:cliSize];
@@ -842,9 +1028,11 @@ int main(int argc, const char *argv[]) {
                     ok++;
                 }
                 printf("SELF-TEST OK: cursors=%ld slots=%ld size=%ldpt\n", (long)ok, (long)mgr.slotCount, (long)cliSize);
-                if (!ok) return 3;
+                if (ok != 15) return 3;
+                }
                 return 0;
             }
+            SkinManager *mgr = [[SkinManager alloc] initWithSkinDir:(selected ?: skins[0])[@"path"]];
             NSInteger n = [mgr changeCursorsAtSize:cliSize restore:restoreAndExit];
             fprintf(stderr, "%s\n", mgr.lastStatus.UTF8String);
             return (restoreAndExit ? n >= 0 : n > 0 && n == mgr.slotCount) ? 0 : 4;

@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """
-Build a standalone, ad-hoc signed macOS .app bundle for any skin in skins/<skin-id>/.
+Build the standalone, ad-hoc signed macOS manager with all validated skins.
 Usage:
-  python3 tools/build_mac_app.py fang-black-cat
+  python3 tools/build_mac_app.py
 """
 import json, os, shutil, subprocess, sys, tempfile
+from tool_utils import ensure_helper, list_skin_ids
+from validate_skin import validate
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SVG2PNG = os.path.join(ROOT, "tools", "svg2png")
@@ -13,7 +15,7 @@ SVG2PNG = os.path.join(ROOT, "tools", "svg2png")
 def build_icns(hero_svg, icns_out):
     """Build standard Apple .icns (PNG chunks icp4..ic10) with zero external iconutil quirks."""
     import struct
-    tmpdir = tempfile.mkdtemp(dir="/tmp", prefix="fangcat_icns_")
+    tmpdir = tempfile.mkdtemp(dir="/tmp", prefix="cursorskin_icns_")
     try:
         specs = [
             (b"icp4", "16.png", 16),
@@ -46,14 +48,19 @@ def build_icns(hero_svg, icns_out):
         shutil.rmtree(tmpdir, ignore_errors=True)
 
 
-def build_mac_app(skin_id="fang-black-cat"):
-    skin_dir = os.path.join(ROOT, "skins", skin_id)
-    with open(os.path.join(skin_dir, "skin.json"), "r", encoding="utf-8") as f:
-        skin = json.load(f)
-
-    app_name = skin["name"]
-    bundle_id = f"com.fangcat.cursor.{skin['id']}"
-    app_dir = os.path.join(ROOT, "dist", "macos", f"{app_name}.app")
+def build_mac_app():
+    ids = list_skin_ids()
+    if not ids:
+        raise RuntimeError("No skins found")
+    for skin_id in ids:
+        errors = [issue for issue in validate(os.path.join(ROOT, "skins", skin_id), True) if issue["level"] == "error"]
+        if errors:
+            raise ValueError(f"Invalid skin {skin_id}: {errors}")
+    ensure_helper("svg2png")
+    skin_dir = os.path.join(ROOT, "skins", "xiao-zhui" if "xiao-zhui" in ids else ids[0])
+    app_name = "CursorSkin"
+    bundle_id = "com.cursorskin.manager"
+    app_dir = os.path.join(ROOT, "dist", "macos", "CursorSkin.app")
     contents = os.path.join(app_dir, "Contents")
     macos_dir = os.path.join(contents, "MacOS")
     res_dir = os.path.join(contents, "Resources")
@@ -73,11 +80,12 @@ def build_mac_app(skin_id="fang-black-cat"):
     ], check=True)
 
     # 2. Bundle skin resources (skin.json + svg/*.svg only; exclude raw/model-sheet/docs)
-    shutil.copytree(
-        skin_dir,
-        os.path.join(res_dir, "skin"),
-        ignore=shutil.ignore_patterns("raw", "model-sheet", "*.md", ".DS_Store"),
-    )
+    for skin_id in ids:
+        shutil.copytree(
+            os.path.join(ROOT, "skins", skin_id),
+            os.path.join(res_dir, "skins", skin_id),
+            ignore=shutil.ignore_patterns("raw", "model-sheet", "*.md", ".DS_Store"),
+        )
 
     # 3. Generate high-res AppIcon.icns from 01_arrow.svg
     icns_path = os.path.join(res_dir, "AppIcon.icns")
@@ -91,7 +99,7 @@ def build_mac_app(skin_id="fang-black-cat"):
     <key>CFBundleDevelopmentRegion</key>
     <string>zh_CN</string>
     <key>CFBundleDisplayName</key>
-    <string>{app_name}</string>
+    <string>CursorSkin 指针皮肤中心</string>
     <key>CFBundleExecutable</key>
     <string>CursorSkinApp</string>
     <key>CFBundleIconFile</key>
@@ -107,7 +115,7 @@ def build_mac_app(skin_id="fang-black-cat"):
     <key>CFBundleSignature</key>
     <string>????</string>
     <key>CFBundleShortVersionString</key>
-    <string>{skin.get('version', '1.0.0')}</string>
+    <string>1.0.0</string>
     <key>CFBundleVersion</key>
     <string>1</string>
     <key>LSMinimumSystemVersion</key>
@@ -142,4 +150,6 @@ def build_mac_app(skin_id="fang-black-cat"):
 
 
 if __name__ == "__main__":
-    build_mac_app(sys.argv[1] if len(sys.argv) > 1 else "fang-black-cat")
+    if len(sys.argv) != 1:
+        sys.exit("Usage: build_mac_app.py")
+    build_mac_app()
