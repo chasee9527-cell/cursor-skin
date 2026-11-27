@@ -574,23 +574,216 @@ static NSArray<NSDictionary *> *discoverSkins(BOOL includeImported) {
     return found;
 }
 
+// --- Helper: find Arrow cursor SVG path from manifest ---
+static NSString *arrowSVGPathForSkin(NSDictionary *skin, NSString *skinDir) {
+    NSArray *cursors = skin[@"cursors"];
+    NSDictionary *arrow = nil;
+    for (NSDictionary *c in cursors) {
+        if ([c[@"winSlot"] isEqualToString:@"Arrow"]) { arrow = c; break; }
+    }
+    if (!arrow && cursors.count > 0) arrow = cursors[0];
+    NSString *stem = arrow[@"file"] ?: @"01_arrow";
+    return [[skinDir stringByAppendingPathComponent:@"svg"] stringByAppendingPathComponent:[stem stringByAppendingPathExtension:@"svg"]];
+}
+
 // --- Custom rounded card view ---
 @interface CardView : NSView
 @property (nonatomic, strong) NSColor *fillColor;
 @property (nonatomic, strong) NSColor *borderColor;
+@property (nonatomic, assign) CGFloat borderWidth;
 @property (nonatomic, assign) CGFloat radius;
 @end
 
 @implementation CardView
+- (instancetype)initWithFrame:(NSRect)frameRect {
+    if ((self = [super initWithFrame:frameRect])) {
+        _borderWidth = 1.0;
+    }
+    return self;
+}
 - (void)drawRect:(NSRect)dirtyRect {
+    CGFloat inset = MAX(0.5, self.borderWidth * 0.5);
+    NSBezierPath *p = [NSBezierPath bezierPathWithRoundedRect:NSInsetRect(self.bounds, inset, inset)
+                                                      xRadius:self.radius yRadius:self.radius];
+    if (self.fillColor) {
+        [self.fillColor setFill];
+        [p fill];
+    }
+    if (self.borderColor && self.borderWidth > 0) {
+        [self.borderColor setStroke];
+        p.lineWidth = self.borderWidth;
+        [p stroke];
+    }
+}
+@end
+
+// --- Flat rounded button with smooth hover & press feedback ---
+@interface PillButton : NSControl
+@property (nonatomic, copy) NSString *label;
+@property (nonatomic, strong) NSFont *labelFont;
+@property (nonatomic, strong) NSColor *fillColor;
+@property (nonatomic, strong) NSColor *hoverFillColor;
+@property (nonatomic, strong) NSColor *textColor;
+@property (nonatomic, strong) NSColor *borderColor;
+@property (nonatomic, assign) CGFloat radius;
+@property (nonatomic, assign) BOOL hovered;
+@property (nonatomic, assign) BOOL pressed;
+@property (nonatomic, strong) NSTrackingArea *tracking;
+@end
+
+@implementation PillButton
+- (instancetype)initWithFrame:(NSRect)frameRect {
+    if ((self = [super initWithFrame:frameRect])) {
+        _radius = 10.0;
+        _labelFont = [NSFont systemFontOfSize:13 weight:NSFontWeightSemibold];
+        self.enabled = YES;
+    }
+    return self;
+}
+- (void)updateTrackingAreas {
+    [super updateTrackingAreas];
+    if (self.tracking) [self removeTrackingArea:self.tracking];
+    self.tracking = [[NSTrackingArea alloc] initWithRect:self.bounds
+                                                 options:(NSTrackingMouseEnteredAndExited | NSTrackingActiveInKeyWindow | NSTrackingInVisibleRect)
+                                                   owner:self userInfo:nil];
+    [self addTrackingArea:self.tracking];
+}
+- (void)mouseEntered:(NSEvent *)event { self.hovered = YES; [self setNeedsDisplay:YES]; }
+- (void)mouseExited:(NSEvent *)event  { self.hovered = NO; self.pressed = NO; [self setNeedsDisplay:YES]; }
+- (void)mouseDown:(NSEvent *)event {
+    if (!self.enabled) return;
+    self.pressed = YES;
+    [self setNeedsDisplay:YES];
+}
+- (void)mouseUp:(NSEvent *)event {
+    if (!self.enabled) return;
+    BOOL inside = NSPointInRect([self convertPoint:event.locationInWindow fromView:nil], self.bounds);
+    self.pressed = NO;
+    [self setNeedsDisplay:YES];
+    if (inside && self.target && self.action) {
+        [self sendAction:self.action to:self.target];
+    }
+}
+- (void)drawRect:(NSRect)dirtyRect {
+    CGFloat alpha = self.enabled ? 1.0 : 0.42;
+    NSColor *bg = self.fillColor ?: [NSColor clearColor];
+    if (self.enabled) {
+        if (self.pressed) bg = [bg blendedColorWithFraction:0.14 ofColor:[NSColor blackColor]] ?: bg;
+        else if (self.hovered) bg = self.hoverFillColor ?: ([bg blendedColorWithFraction:0.08 ofColor:[NSColor blackColor]] ?: bg);
+    }
     NSBezierPath *p = [NSBezierPath bezierPathWithRoundedRect:NSInsetRect(self.bounds, 0.75, 0.75)
                                                       xRadius:self.radius yRadius:self.radius];
-    [self.fillColor setFill];
+    [[bg colorWithAlphaComponent:bg.alphaComponent * alpha] setFill];
     [p fill];
     if (self.borderColor) {
-        [self.borderColor setStroke];
-        p.lineWidth = 1.2;
+        [[self.borderColor colorWithAlphaComponent:self.borderColor.alphaComponent * alpha] setStroke];
+        p.lineWidth = 1.0;
         [p stroke];
+    }
+    if (self.label.length) {
+        NSMutableParagraphStyle *ps = [[NSMutableParagraphStyle alloc] init];
+        ps.alignment = NSTextAlignmentCenter;
+        ps.lineBreakMode = NSLineBreakByTruncatingTail;
+        NSColor *fg = [(self.textColor ?: [NSColor labelColor]) colorWithAlphaComponent:alpha];
+        NSDictionary *attrs = @{
+            NSFontAttributeName: self.labelFont ?: [NSFont systemFontOfSize:13 weight:NSFontWeightMedium],
+            NSForegroundColorAttributeName: fg,
+            NSParagraphStyleAttributeName: ps
+        };
+        NSSize sz = [self.label sizeWithAttributes:attrs];
+        NSRect r = NSMakeRect(6, floor((self.bounds.size.height - sz.height) * 0.5) - 0.5, self.bounds.size.width - 12, sz.height + 2);
+        [self.label drawInRect:r withAttributes:attrs];
+    }
+}
+@end
+
+// --- Refined sidebar skin row card ---
+@interface SkinRowView : NSControl
+@property (nonatomic, copy) NSString *skinName;
+@property (nonatomic, copy) NSString *sourceText;
+@property (nonatomic, strong) NSImage *iconImage;
+@property (nonatomic, strong) NSColor *accentColor;
+@property (nonatomic, assign) BOOL isSelected;
+@property (nonatomic, assign) BOOL isActiveSkin;
+@property (nonatomic, assign) BOOL hovered;
+@property (nonatomic, strong) NSTrackingArea *tracking;
+@end
+
+@implementation SkinRowView
+- (void)updateTrackingAreas {
+    [super updateTrackingAreas];
+    if (self.tracking) [self removeTrackingArea:self.tracking];
+    self.tracking = [[NSTrackingArea alloc] initWithRect:self.bounds
+                                                 options:(NSTrackingMouseEnteredAndExited | NSTrackingActiveInKeyWindow | NSTrackingInVisibleRect)
+                                                   owner:self userInfo:nil];
+    [self addTrackingArea:self.tracking];
+}
+- (void)mouseEntered:(NSEvent *)event { self.hovered = YES; [self setNeedsDisplay:YES]; }
+- (void)mouseExited:(NSEvent *)event  { self.hovered = NO; [self setNeedsDisplay:YES]; }
+- (void)mouseUp:(NSEvent *)event {
+    if (NSPointInRect([self convertPoint:event.locationInWindow fromView:nil], self.bounds) && self.target && self.action) {
+        [self sendAction:self.action to:self.target];
+    }
+}
+- (void)drawRect:(NSRect)dirtyRect {
+    NSRect card = NSInsetRect(self.bounds, 1.0, 1.0);
+    NSBezierPath *path = [NSBezierPath bezierPathWithRoundedRect:card xRadius:12 yRadius:12];
+    NSColor *accent = self.accentColor ?: colorFromHex(@"#30AFEC", 1.0);
+    if (self.isSelected) {
+        [[NSColor whiteColor] setFill];
+        [path fill];
+        [[accent colorWithAlphaComponent:0.85] setStroke];
+        path.lineWidth = 1.5;
+        [path stroke];
+    } else if (self.hovered) {
+        [[NSColor colorWithWhite:0.0 alpha:0.045] setFill];
+        [path fill];
+    }
+
+    // Soft icon badge
+    NSRect iconBox = NSMakeRect(10, floor((self.bounds.size.height - 42) * 0.5), 42, 42);
+    NSBezierPath *ib = [NSBezierPath bezierPathWithRoundedRect:iconBox xRadius:10 yRadius:10];
+    [(self.isSelected ? [accent colorWithAlphaComponent:0.10] : [NSColor colorWithWhite:1.0 alpha:0.85]) setFill];
+    [ib fill];
+    [[NSColor colorWithWhite:0.0 alpha:0.06] setStroke];
+    ib.lineWidth = 0.8;
+    [ib stroke];
+    if (self.iconImage) {
+        [self.iconImage drawInRect:NSInsetRect(iconBox, 4, 4) fromRect:NSZeroRect operation:NSCompositingOperationSourceOver fraction:1.0];
+    }
+
+    // Name + source label
+    CGFloat textX = 60;
+    CGFloat textW = self.bounds.size.width - textX - 10;
+    NSMutableParagraphStyle *ps = [[NSMutableParagraphStyle alloc] init];
+    ps.lineBreakMode = NSLineBreakByTruncatingTail;
+
+    NSDictionary *nameAttrs = @{
+        NSFontAttributeName: [NSFont systemFontOfSize:13.5 weight:(self.isSelected ? NSFontWeightSemibold : NSFontWeightMedium)],
+        NSForegroundColorAttributeName: colorFromHex(@"#1F2329", 1.0),
+        NSParagraphStyleAttributeName: ps
+    };
+    [self.skinName drawInRect:NSMakeRect(textX, 33, textW, 19) withAttributes:nameAttrs];
+
+    if (self.isActiveSkin) {
+        NSColor *green = colorFromHex(@"#1C8A57", 1.0);
+        NSBezierPath *dot = [NSBezierPath bezierPathWithOvalInRect:NSMakeRect(textX, 16, 7, 7)];
+        [green setFill];
+        [dot fill];
+        NSDictionary *subAttrs = @{
+            NSFontAttributeName: [NSFont systemFontOfSize:11 weight:NSFontWeightMedium],
+            NSForegroundColorAttributeName: green,
+            NSParagraphStyleAttributeName: ps
+        };
+        NSString *sub = [NSString stringWithFormat:@"%@ · 使用中", self.sourceText ?: @"内置"];
+        [sub drawInRect:NSMakeRect(textX + 11, 12, textW - 11, 15) withAttributes:subAttrs];
+    } else {
+        NSDictionary *subAttrs = @{
+            NSFontAttributeName: [NSFont systemFontOfSize:11 weight:NSFontWeightRegular],
+            NSForegroundColorAttributeName: colorFromHex(@"#7B838E", 1.0),
+            NSParagraphStyleAttributeName: ps
+        };
+        [(self.sourceText ?: @"内置") drawInRect:NSMakeRect(textX, 12, textW, 15) withAttributes:subAttrs];
     }
 }
 @end
@@ -599,35 +792,63 @@ static NSArray<NSDictionary *> *discoverSkins(BOOL includeImported) {
 @interface AppDelegate : NSObject <NSApplicationDelegate>
 @property (nonatomic, strong) NSWindow *window;
 @property (nonatomic, strong) SkinManager *manager;
+@property (nonatomic, strong) NSView *sidebarView;
+@property (nonatomic, strong) NSView *detailView;
 @property (nonatomic, strong) NSTextField *statusLabel;
-@property (nonatomic, strong) NSTextField *sizeLabel;
+@property (nonatomic, strong) NSTextField *sizeValueLabel;
 @property (nonatomic, strong) NSSlider *sizeSlider;
-@property (nonatomic, strong) NSButton *enableBtn;
-@property (nonatomic, strong) NSButton *restoreBtn;
+@property (nonatomic, strong) NSArray<PillButton *> *presetButtons;
+@property (nonatomic, strong) PillButton *enableBtn;
+@property (nonatomic, strong) PillButton *restoreBtn;
 @property (nonatomic, strong) NSButton *loginCheck;
 @property (nonatomic, strong) NSColor *mutedColor;
 @property (nonatomic, strong) NSColor *accentColor;
+@property (nonatomic, strong) NSColor *cardBgColor;
+@property (nonatomic, strong) NSColor *borderColor;
+@property (nonatomic, strong) NSColor *inkColor;
+@property (nonatomic, strong) NSMutableDictionary<NSString *, NSImage *> *imageCache;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSImageView *> *animViews;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSArray<NSImage *> *> *animFrames;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *animDurations;
 @property (nonatomic, strong) NSArray<NSDictionary *> *skins;
 @property (nonatomic, assign) NSInteger selectedSkin;
-@property (nonatomic, strong) NSView *sidebar;
 @property (nonatomic, assign) NSTimeInterval animStart;
 @property (nonatomic, assign) NSInteger currentSize;
 @end
 
 @implementation AppDelegate
 
+- (NSImage *)cachedSVGImage:(NSString *)svgPath size:(CGFloat)ptSize {
+    if (!svgPath.length) return nil;
+    NSString *key = [NSString stringWithFormat:@"%@@%.0f", svgPath, ptSize];
+    NSImage *img = self.imageCache[key];
+    if (!img) {
+        img = renderSVGToNSImage(svgPath, ptSize);
+        if (img) self.imageCache[key] = img;
+    }
+    return img;
+}
+
 - (void)applicationDidFinishLaunching:(NSNotification *)notification {
     self.skins = discoverSkins(YES);
     if (!self.skins.count) {
-        NSAlert *a = [[NSAlert alloc] init]; a.messageText = @"未找到有效皮肤"; [a runModal]; [NSApp terminate:nil]; return;
+        NSAlert *a = [[NSAlert alloc] init];
+        a.messageText = @"未找到有效皮肤";
+        [a runModal];
+        [NSApp terminate:nil];
+        return;
     }
     self.selectedSkin = 0;
     self.manager = [[SkinManager alloc] initWithSkinDir:self.skins[0][@"path"]];
-    NSString *activeID = [self.manager readSavedState][@"skinId"];
-    for (NSUInteger i = 0; i < self.skins.count; i++) if ([self.skins[i][@"skin"][@"id"] isEqual:activeID]) { self.selectedSkin = i; self.manager = [[SkinManager alloc] initWithSkinDir:self.skins[i][@"path"]]; break; }
+    NSDictionary *saved = [self.manager readSavedState];
+    NSString *activeID = [saved[@"active"] boolValue] ? saved[@"skinId"] : nil;
+    for (NSUInteger i = 0; i < self.skins.count; i++) {
+        if ([self.skins[i][@"skin"][@"id"] isEqual:activeID]) {
+            self.selectedSkin = i;
+            self.manager = [[SkinManager alloc] initWithSkinDir:self.skins[i][@"path"]];
+            break;
+        }
+    }
 
     NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
     NSInteger savedSz = [ud integerForKey:@"cursorLogicalSize"];
@@ -636,19 +857,23 @@ static NSArray<NSDictionary *> *discoverSkins(BOOL includeImported) {
         if (activeSize >= 28 && activeSize <= 64) savedSz = activeSize;
     }
     self.currentSize = (savedSz >= 28 && savedSz <= 64) ? savedSz : ([self.manager.skin[@"defaultLogicalSize"] integerValue] ?: 40);
+    self.imageCache = [NSMutableDictionary dictionary];
     self.animViews = [NSMutableDictionary dictionary];
     self.animFrames = [NSMutableDictionary dictionary];
     self.animDurations = [NSMutableDictionary dictionary];
     self.animStart = NSProcessInfo.processInfo.systemUptime;
 
-    [self buildWindow];
+    [self setupWindowOnce];
+    [self refreshAll];
 
-    // Gentle live preview timer for all animated cursor cards
+    // Smooth per-cursor live preview timer
     [NSTimer scheduledTimerWithTimeInterval:0.04 repeats:YES block:^(NSTimer * _Nonnull timer) {
+        NSTimeInterval elapsed = NSProcessInfo.processInfo.systemUptime - self.animStart;
         for (NSString *cid in self.animViews) {
             NSArray<NSImage *> *frames = self.animFrames[cid];
-            if (frames.count > 0) {
-                self.animViews[cid].image = frames[(NSUInteger)((NSProcessInfo.processInfo.systemUptime - self.animStart) / self.animDurations[cid].doubleValue) % frames.count];
+            double dur = self.animDurations[cid].doubleValue;
+            if (frames.count > 0 && dur > 0) {
+                self.animViews[cid].image = frames[(NSUInteger)(elapsed / dur) % frames.count];
             }
         }
     }];
@@ -658,257 +883,439 @@ static NSArray<NSDictionary *> *discoverSkins(BOOL includeImported) {
     return YES;
 }
 
-- (void)buildWindow {
+- (void)setupWindowOnce {
+    CGFloat sideW = 220, mainW = 560, H = 648;
+    NSRect frame = NSMakeRect(0, 0, sideW + mainW, H);
+    self.window = [[NSWindow alloc] initWithContentRect:frame
+                                              styleMask:(NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskFullSizeContentView)
+                                                backing:NSBackingStoreBuffered
+                                                  defer:NO];
+    self.window.title = @"CursorSkin · 指针皮肤中心";
+    self.window.titleVisibility = NSWindowTitleHidden;
+    self.window.titlebarAppearsTransparent = YES;
+    self.window.movableByWindowBackground = YES;
+    self.window.appearance = [NSAppearance appearanceNamed:NSAppearanceNameAqua];
+    [self.window center];
+
+    NSView *container = self.window.contentView;
+    container.wantsLayer = YES;
+
+    self.sidebarView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, sideW, H)];
+    self.sidebarView.wantsLayer = YES;
+    self.sidebarView.layer.backgroundColor = colorFromHex(@"#F5F6F8", 1.0).CGColor;
+    [container addSubview:self.sidebarView];
+
+    NSView *divider = [[NSView alloc] initWithFrame:NSMakeRect(sideW, 0, 1, H)];
+    divider.wantsLayer = YES;
+    divider.layer.backgroundColor = [NSColor colorWithWhite:0.0 alpha:0.075].CGColor;
+    [container addSubview:divider];
+
+    self.detailView = [[NSView alloc] initWithFrame:NSMakeRect(sideW + 1, 0, mainW - 1, H)];
+    self.detailView.wantsLayer = YES;
+    [container addSubview:self.detailView];
+
+    [self.window makeKeyAndOrderFront:nil];
+    [NSApp activateIgnoringOtherApps:YES];
+}
+
+- (void)refreshAll {
+    [self refreshSidebar];
+    [self refreshDetailPanel];
+}
+
+- (void)refreshSidebar {
+    for (NSView *view in [self.sidebarView.subviews copy]) [view removeFromSuperview];
+
+    CGFloat sideW = self.sidebarView.bounds.size.width;
+    CGFloat H = self.sidebarView.bounds.size.height;
+
+    // Header below traffic lights
+    NSTextField *brand = [NSTextField labelWithString:@"CursorSkin"];
+    brand.frame = NSMakeRect(16, H - 64, 130, 22);
+    brand.font = [NSFont systemFontOfSize:16 weight:NSFontWeightBold];
+    brand.textColor = colorFromHex(@"#1F2329", 1.0);
+    [self.sidebarView addSubview:brand];
+
+    NSTextField *countLbl = [NSTextField labelWithString:[NSString stringWithFormat:@"%lu 套皮肤", (unsigned long)self.skins.count]];
+    countLbl.frame = NSMakeRect(16, H - 82, 160, 16);
+    countLbl.font = [NSFont systemFontOfSize:11.5 weight:NSFontWeightRegular];
+    countLbl.textColor = colorFromHex(@"#7B838E", 1.0);
+    [self.sidebarView addSubview:countLbl];
+
+    // Skin list scroll area
+    CGFloat listTop = H - 96;
+    CGFloat listBottom = 94;
+    CGFloat listH = listTop - listBottom;
+    NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(0, listBottom, sideW, listH)];
+    scroll.hasVerticalScroller = YES;
+    scroll.autohidesScrollers = YES;
+    scroll.drawsBackground = NO;
+
+    CGFloat rowH = 62, gap = 6, padTop = 4;
+    CGFloat contentH = MAX(listH, padTop + self.skins.count * (rowH + gap) + 8);
+    NSView *listDoc = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, sideW, contentH)];
+
+    NSDictionary *saved = [self.manager readSavedState];
+    NSString *activeID = [saved[@"active"] boolValue] ? saved[@"skinId"] : nil;
+
+    for (NSUInteger i = 0; i < self.skins.count; i++) {
+        NSDictionary *item = self.skins[i];
+        NSDictionary *skin = item[@"skin"];
+        CGFloat y = contentH - padTop - (i + 1) * rowH - i * gap;
+        SkinRowView *row = [[SkinRowView alloc] initWithFrame:NSMakeRect(10, y, sideW - 20, rowH)];
+        row.tag = (NSInteger)i;
+        row.target = self;
+        row.action = @selector(selectSkin:);
+        row.skinName = skin[@"name"] ?: skin[@"id"];
+        row.sourceText = [item[@"imported"] boolValue] ? @"已导入" : @"内置";
+        row.iconImage = [self cachedSVGImage:arrowSVGPathForSkin(skin, item[@"path"]) size:36];
+        row.accentColor = colorFromHex(skin[@"palette"][@"accent"] ?: @"#30AFEC", 1.0);
+        row.isSelected = ((NSInteger)i == self.selectedSkin);
+        row.isActiveSkin = [skin[@"id"] isEqualToString:activeID];
+        [listDoc addSubview:row];
+    }
+    scroll.documentView = listDoc;
+    [listDoc scrollPoint:NSMakePoint(0, contentH)];
+    [self.sidebarView addSubview:scroll];
+
+    // Bottom footer actions with subtle divider
+    NSView *sep = [[NSView alloc] initWithFrame:NSMakeRect(14, 86, sideW - 28, 1)];
+    sep.wantsLayer = YES;
+    sep.layer.backgroundColor = [NSColor colorWithWhite:0.0 alpha:0.06].CGColor;
+    [self.sidebarView addSubview:sep];
+
+    PillButton *addBtn = [[PillButton alloc] initWithFrame:NSMakeRect(14, 46, sideW - 28, 32)];
+    addBtn.label = @"+ 导入皮肤文件夹…";
+    addBtn.labelFont = [NSFont systemFontOfSize:12 weight:NSFontWeightMedium];
+    addBtn.fillColor = [NSColor whiteColor];
+    addBtn.hoverFillColor = colorFromHex(@"#EDF1F5", 1.0);
+    addBtn.textColor = colorFromHex(@"#262B33", 1.0);
+    addBtn.borderColor = [NSColor colorWithWhite:0.0 alpha:0.10];
+    addBtn.radius = 9;
+    addBtn.target = self;
+    addBtn.action = @selector(importSkin:);
+    [self.sidebarView addSubview:addBtn];
+
+    BOOL canRemove = [self.skins[self.selectedSkin][@"imported"] boolValue];
+    PillButton *remBtn = [[PillButton alloc] initWithFrame:NSMakeRect(14, 14, sideW - 28, 26)];
+    remBtn.label = @"移除选中皮肤";
+    remBtn.labelFont = [NSFont systemFontOfSize:11.5 weight:NSFontWeightRegular];
+    remBtn.fillColor = [NSColor clearColor];
+    remBtn.hoverFillColor = [NSColor colorWithSRGBRed:0.88 green:0.35 blue:0.30 alpha:0.10];
+    remBtn.textColor = canRemove ? colorFromHex(@"#D04A3E", 1.0) : colorFromHex(@"#9AA1AC", 1.0);
+    remBtn.radius = 8;
+    remBtn.enabled = canRemove;
+    remBtn.target = self;
+    remBtn.action = @selector(removeSkin:);
+    [self.sidebarView addSubview:remBtn];
+}
+
+- (void)refreshPresetStyles {
+    for (PillButton *pb in self.presetButtons) {
+        BOOL active = (pb.tag == self.currentSize);
+        pb.fillColor = active ? self.accentColor : [NSColor whiteColor];
+        pb.hoverFillColor = active ? nil : [self.cardBgColor blendedColorWithFraction:0.35 ofColor:[NSColor whiteColor]];
+        pb.textColor = active ? [NSColor whiteColor] : self.inkColor;
+        pb.borderColor = active ? nil : self.borderColor;
+        [pb setNeedsDisplay:YES];
+    }
+}
+
+- (void)refreshDetailPanel {
+    for (NSView *view in [self.detailView.subviews copy]) [view removeFromSuperview];
+    [self.animViews removeAllObjects];
+    [self.animFrames removeAllObjects];
+    [self.animDurations removeAllObjects];
+
     NSDictionary *skin = self.manager.skin;
     NSDictionary *pal = skin[@"palette"];
     NSColor *canvasBg = colorFromHex(pal[@"canvasBg"] ?: @"#FEFAF1", 1.0);
     NSColor *cardBg   = colorFromHex(pal[@"cardBg"]   ?: @"#F3E9DA", 1.0);
     NSColor *ink      = colorFromHex(pal[@"ink"]      ?: @"#252221", 1.0);
     NSColor *accent   = colorFromHex(pal[@"accent"]   ?: @"#E87C6A", 1.0);
-    // Palette-adaptive border & muted colors (harmonious for both warm beige and cool sky-blue themes!)
-    NSColor *border   = [cardBg blendedColorWithFraction:0.14 ofColor:ink] ?: colorFromHex(@"#D4DFEA", 1.0);
-    NSColor *muted    = [ink blendedColorWithFraction:0.42 ofColor:canvasBg] ?: colorFromHex(@"#6B7785", 1.0);
+    NSColor *border   = [cardBg blendedColorWithFraction:0.13 ofColor:ink] ?: colorFromHex(@"#D4DFEA", 1.0);
+    NSColor *muted    = [ink blendedColorWithFraction:0.46 ofColor:canvasBg] ?: colorFromHex(@"#6B7785", 1.0);
     self.mutedColor = muted;
     self.accentColor = accent;
+    self.cardBgColor = cardBg;
+    self.borderColor = border;
+    self.inkColor = ink;
 
-    CGFloat W = 540, H = 640;
-    if (self.window) { [self.window orderOut:nil]; self.window = nil; }
-    [self.animViews removeAllObjects]; [self.animFrames removeAllObjects]; [self.animDurations removeAllObjects];
-    NSRect frame = NSMakeRect(0, 0, W + 190, H);
-    self.window = [[NSWindow alloc] initWithContentRect:frame
-                                              styleMask:(NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable)
-                                                backing:NSBackingStoreBuffered
-                                                  defer:NO];
-    self.window.title = [NSString stringWithFormat:@"%@ · 鼠标指针皮肤", skin[@"name"]];
     self.window.backgroundColor = canvasBg;
-    [self.window center];
+    self.detailView.layer.backgroundColor = canvasBg.CGColor;
 
-    NSView *container = self.window.contentView;
-    self.sidebar = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 190, H)];
-    [container addSubview:self.sidebar];
-    [self buildSidebar];
-    NSView *root = [[NSView alloc] initWithFrame:NSMakeRect(190, 0, W, H)];
-    [container addSubview:root];
-    root.wantsLayer = YES;
-    root.layer.backgroundColor = canvasBg.CGColor;
-
+    CGFloat W = self.detailView.bounds.size.width;
+    CGFloat H = self.detailView.bounds.size.height;
+    CGFloat pad = 26;
     NSString *svgDir = [self.manager.skinDir stringByAppendingPathComponent:@"svg"];
 
-    // 1. Header hero section (top)
-    NSImageView *hero = [[NSImageView alloc] initWithFrame:NSMakeRect(26, H - 118, 92, 92)];
-    hero.image = renderSVGToNSImage([svgDir stringByAppendingPathComponent:@"01_arrow.svg"], 92);
-    hero.imageScaling = NSImageScaleProportionallyUpOrDown;
-    [root addSubview:hero];
+    // 1. Hero Header
+    CardView *heroCard = [[CardView alloc] initWithFrame:NSMakeRect(pad, H - 116, 78, 78)];
+    heroCard.fillColor = [NSColor whiteColor];
+    heroCard.borderColor = border;
+    heroCard.radius = 18;
+    [self.detailView addSubview:heroCard];
 
-    NSTextField *title = [NSTextField labelWithString:skin[@"name"]];
-    title.frame = NSMakeRect(132, H - 64, 240, 32);
-    title.font = [NSFont systemFontOfSize:24 weight:NSFontWeightBold];
+    NSImageView *hero = [[NSImageView alloc] initWithFrame:NSMakeRect(8, 8, 62, 62)];
+    hero.image = [self cachedSVGImage:arrowSVGPathForSkin(skin, self.manager.skinDir) size:62];
+    hero.imageScaling = NSImageScaleProportionallyUpOrDown;
+    [heroCard addSubview:hero];
+
+    CGFloat infoX = pad + 94;
+    CGFloat infoW = W - infoX - pad;
+
+    NSTextField *title = [NSTextField labelWithString:skin[@"name"] ?: @""];
+    title.frame = NSMakeRect(infoX, H - 68, infoW, 30);
+    title.font = [NSFont systemFontOfSize:22 weight:NSFontWeightBold];
     title.textColor = ink;
-    [root addSubview:title];
+    [self.detailView addSubview:title];
 
     NSTextField *sub = [NSTextField labelWithString:skin[@"subtitle"] ?: @""];
-    sub.frame = NSMakeRect(132, H - 88, 384, 20);
+    sub.frame = NSMakeRect(infoX, H - 90, infoW, 18);
     sub.font = [NSFont systemFontOfSize:12.5 weight:NSFontWeightRegular];
     sub.textColor = accent;
-    [root addSubview:sub];
+    sub.lineBreakMode = NSLineBreakByTruncatingTail;
+    [self.detailView addSubview:sub];
 
-    NSString *initialStatus = @"状态：未启用（点击下方按钮一键切换）";
+    NSString *initialStatus = @"未启用 · 点击下方按钮一键应用到全系统";
     NSColor *initialColor = muted;
     NSDictionary *st = [self.manager readSavedState];
     if ([st[@"active"] boolValue]) {
         if ([st[@"skinId"] isEqualToString:skin[@"id"]]) {
-            initialStatus = [NSString stringWithFormat:@"状态：已启用 ✓（%@ · %ld pt）", skin[@"name"], (long)[st[@"size"] integerValue]];
-            initialColor = [NSColor colorWithSRGBRed:0.15 green:0.56 blue:0.34 alpha:1.0];
-        } else if ([st[@"skinName"] length] > 0) {
-            initialStatus = [NSString stringWithFormat:@"状态：此前启用「%@」", st[@"skinName"]];
+            initialStatus = [NSString stringWithFormat:@"已启用 ✓  当前尺寸 %ld pt", (long)[st[@"size"] integerValue]];
+            initialColor = colorFromHex(@"#1C8A57", 1.0);
+        } else {
+            NSString *otherName = st[@"skinId"];
+            for (NSDictionary *item in self.skins) {
+                if ([item[@"skin"][@"id"] isEqualToString:st[@"skinId"]]) { otherName = item[@"skin"][@"name"]; break; }
+            }
+            initialStatus = [NSString stringWithFormat:@"当前桌面正在使用「%@」· 点击启用即可无缝切换", otherName];
         }
     }
     self.statusLabel = [NSTextField labelWithString:initialStatus];
-    self.statusLabel.frame = NSMakeRect(132, H - 112, 388, 18);
+    self.statusLabel.frame = NSMakeRect(infoX, H - 112, infoW, 18);
     self.statusLabel.font = [NSFont systemFontOfSize:12 weight:NSFontWeightMedium];
     self.statusLabel.textColor = initialColor;
-    [root addSubview:self.statusLabel];
+    self.statusLabel.lineBreakMode = NSLineBreakByTruncatingTail;
+    [self.detailView addSubview:self.statusLabel];
 
     // 2. 15-Cursor Preview Grid Card
-    CardView *gridCard = [[CardView alloc] initWithFrame:NSMakeRect(24, 202, W - 48, 304)];
+    CGFloat gridY = 212;
+    CGFloat gridH = 304;
+    CardView *gridCard = [[CardView alloc] initWithFrame:NSMakeRect(pad, gridY, W - pad * 2, gridH)];
     gridCard.fillColor = cardBg;
     gridCard.borderColor = border;
     gridCard.radius = 16;
-    [root addSubview:gridCard];
+    [self.detailView addSubview:gridCard];
 
     NSArray *cursors = skin[@"cursors"];
     NSInteger cols = 5, rows = 3;
-    CGFloat padX = 12, padY = 12;
-    CGFloat cellW = (gridCard.bounds.size.width - padX * 2) / cols;
-    CGFloat cellH = (gridCard.bounds.size.height - padY * 2) / rows;
+    CGFloat gPadX = 14, gPadY = 12;
+    CGFloat cellW = (gridCard.bounds.size.width - gPadX * 2) / cols;
+    CGFloat cellH = (gridCard.bounds.size.height - gPadY * 2) / rows;
 
     for (NSInteger i = 0; i < (NSInteger)cursors.count && i < 15; i++) {
         NSDictionary *c = cursors[i];
         NSInteger r = i / cols;
         NSInteger col = i % cols;
-        CGFloat cx = padX + col * cellW;
-        CGFloat cy = gridCard.bounds.size.height - padY - (r + 1) * cellH;
+        CGFloat cx = gPadX + col * cellW;
+        CGFloat cy = gridCard.bounds.size.height - gPadY - (r + 1) * cellH;
 
-        NSImageView *iv = [[NSImageView alloc] initWithFrame:NSMakeRect(cx + (cellW - 56) / 2, cy + 28, 56, 56)];
+        // Subtle inner tile for clean alignment
+        CardView *tile = [[CardView alloc] initWithFrame:NSMakeRect(cx + 3, cy + 4, cellW - 6, cellH - 8)];
+        tile.fillColor = [[NSColor whiteColor] colorWithAlphaComponent:0.55];
+        tile.borderColor = [border colorWithAlphaComponent:0.45];
+        tile.borderWidth = 0.7;
+        tile.radius = 10;
+        [gridCard addSubview:tile];
+
+        NSImageView *iv = [[NSImageView alloc] initWithFrame:NSMakeRect(floor((tile.bounds.size.width - 50) * 0.5), 24, 50, 50)];
         NSString *svgPath = [svgDir stringByAppendingPathComponent:[c[@"file"] stringByAppendingString:@".svg"]];
-        iv.image = renderSVGToNSImage(svgPath, 56);
+        iv.image = [self cachedSVGImage:svgPath size:50];
         iv.imageScaling = NSImageScaleProportionallyUpOrDown;
-        [gridCard addSubview:iv];
+        [tile addSubview:iv];
 
         NSArray *frames = c[@"frames"];
         if (frames.count > 1) {
             NSMutableArray *imgs = [NSMutableArray array];
             for (NSString *fr in frames) {
-                NSImage *fi = renderSVGToNSImage([svgDir stringByAppendingPathComponent:[fr stringByAppendingString:@".svg"]], 56);
+                NSImage *fi = [self cachedSVGImage:[svgDir stringByAppendingPathComponent:[fr stringByAppendingString:@".svg"]] size:50];
                 if (fi) [imgs addObject:fi];
             }
             self.animViews[c[@"id"]] = iv;
             self.animFrames[c[@"id"]] = imgs;
             self.animDurations[c[@"id"]] = @([c[@"frameDurationMs"] doubleValue] / 1000.0);
+
+            // Subtle animated indicator dot at top-right of tile
+            CardView *dot = [[CardView alloc] initWithFrame:NSMakeRect(tile.bounds.size.width - 12, tile.bounds.size.height - 12, 6, 6)];
+            dot.fillColor = accent;
+            dot.borderWidth = 0;
+            dot.radius = 3;
+            [tile addSubview:dot];
         }
 
-        NSTextField *lbl = [NSTextField labelWithString:c[@"label"]];
-        lbl.frame = NSMakeRect(cx, cy + 8, cellW, 16);
+        NSTextField *lbl = [NSTextField labelWithString:c[@"label"] ?: @""];
+        lbl.frame = NSMakeRect(2, 5, tile.bounds.size.width - 4, 15);
         lbl.alignment = NSTextAlignmentCenter;
-        lbl.font = [NSFont systemFontOfSize:11 weight:NSFontWeightMedium];
+        lbl.font = [NSFont systemFontOfSize:10.5 weight:NSFontWeightMedium];
         lbl.textColor = ink;
-        [gridCard addSubview:lbl];
+        lbl.lineBreakMode = NSLineBreakByTruncatingTail;
+        [tile addSubview:lbl];
     }
 
     // 3. Size Adjustment Card
-    CardView *sizeCard = [[CardView alloc] initWithFrame:NSMakeRect(24, 114, W - 48, 76)];
+    CardView *sizeCard = [[CardView alloc] initWithFrame:NSMakeRect(pad, 122, W - pad * 2, 74)];
     sizeCard.fillColor = cardBg;
     sizeCard.borderColor = border;
     sizeCard.radius = 14;
-    [root addSubview:sizeCard];
+    [self.detailView addSubview:sizeCard];
 
-    self.sizeLabel = [NSTextField labelWithString:[NSString stringWithFormat:@"指针尺寸：%ld pt（支持实时无损缩放）", (long)self.currentSize]];
-    self.sizeLabel.frame = NSMakeRect(16, 44, 300, 18);
-    self.sizeLabel.font = [NSFont systemFontOfSize:12.5 weight:NSFontWeightSemibold];
-    self.sizeLabel.textColor = ink;
-    [sizeCard addSubview:self.sizeLabel];
+    NSTextField *sizeTitle = [NSTextField labelWithString:@"指针尺寸"];
+    sizeTitle.frame = NSMakeRect(16, 44, 70, 18);
+    sizeTitle.font = [NSFont systemFontOfSize:12.5 weight:NSFontWeightSemibold];
+    sizeTitle.textColor = ink;
+    [sizeCard addSubview:sizeTitle];
+
+    self.sizeValueLabel = [NSTextField labelWithString:[NSString stringWithFormat:@"%ld pt · 实时无损缩放", (long)self.currentSize]];
+    self.sizeValueLabel.frame = NSMakeRect(82, 44, 200, 18);
+    self.sizeValueLabel.font = [NSFont systemFontOfSize:12 weight:NSFontWeightMedium];
+    self.sizeValueLabel.textColor = accent;
+    [sizeCard addSubview:self.sizeValueLabel];
 
     self.sizeSlider = [NSSlider sliderWithValue:self.currentSize minValue:28 maxValue:64 target:self action:@selector(onSizeChanged:)];
-    self.sizeSlider.frame = NSMakeRect(14, 14, 240, 24);
+    self.sizeSlider.frame = NSMakeRect(14, 14, 232, 22);
     self.sizeSlider.continuous = YES;
     [sizeCard addSubview:self.sizeSlider];
 
-    NSArray *presets = @[@{@"t": @"32", @"v": @32}, @{@"t": @"40", @"v": @40}, @{@"t": @"48", @"v": @48}, @{@"t": @"56", @"v": @56}];
+    NSArray *presets = @[@{@"t": @"小", @"v": @32}, @{@"t": @"标准", @"v": @40}, @{@"t": @"略大", @"v": @48}, @{@"t": @"大", @"v": @56}];
+    NSMutableArray<PillButton *> *pBtns = [NSMutableArray array];
+    CGFloat pStartX = sizeCard.bounds.size.width - 16 - 4 * 52 - 3 * 6;
     for (NSInteger p = 0; p < (NSInteger)presets.count; p++) {
-        NSButton *pb = [NSButton buttonWithTitle:presets[p][@"t"] target:self action:@selector(onPresetClicked:)];
+        PillButton *pb = [[PillButton alloc] initWithFrame:NSMakeRect(pStartX + p * 58, 12, 52, 26)];
+        pb.label = presets[p][@"t"];
+        pb.labelFont = [NSFont systemFontOfSize:11.5 weight:NSFontWeightMedium];
         pb.tag = [presets[p][@"v"] integerValue];
-        pb.bezelStyle = NSBezelStyleRounded;
-        pb.frame = NSMakeRect(268 + p * 54, 13, 50, 26);
+        pb.radius = 8;
+        pb.target = self;
+        pb.action = @selector(onPresetClicked:);
         [sizeCard addSubview:pb];
+        [pBtns addObject:pb];
     }
+    self.presetButtons = pBtns;
+    [self refreshPresetStyles];
 
     // 4. Primary Action Buttons
-    self.enableBtn = [NSButton buttonWithTitle:@"启用皮肤" target:self action:@selector(onEnableClicked:)];
-    self.enableBtn.frame = NSMakeRect(24, 52, 236, 46);
-    self.enableBtn.bezelStyle = NSBezelStyleRounded;
-    self.enableBtn.wantsLayer = YES;
-    self.enableBtn.layer.backgroundColor = accent.CGColor;
-    self.enableBtn.layer.cornerRadius = 12;
-    self.enableBtn.bordered = NO;
-    NSMutableParagraphStyle *ps = [[NSMutableParagraphStyle alloc] init];
-    ps.alignment = NSTextAlignmentCenter;
-    self.enableBtn.attributedTitle = [[NSAttributedString alloc] initWithString:@"启用皮肤"
-        attributes:@{
-            NSForegroundColorAttributeName: [NSColor whiteColor],
-            NSFontAttributeName: [NSFont systemFontOfSize:15 weight:NSFontWeightBold],
-            NSParagraphStyleAttributeName: ps
-        }];
-    [root addSubview:self.enableBtn];
+    CGFloat btnW = floor((W - pad * 2 - 14) * 0.5);
+    self.enableBtn = [[PillButton alloc] initWithFrame:NSMakeRect(pad, 60, btnW, 44)];
+    self.enableBtn.label = self.manager.isEnabled ? @"更新当前皮肤" : @"启用皮肤";
+    self.enableBtn.labelFont = [NSFont systemFontOfSize:14.5 weight:NSFontWeightBold];
+    self.enableBtn.fillColor = accent;
+    self.enableBtn.textColor = [NSColor whiteColor];
+    self.enableBtn.radius = 12;
+    self.enableBtn.target = self;
+    self.enableBtn.action = @selector(onEnableClicked:);
+    [self.detailView addSubview:self.enableBtn];
 
-    self.restoreBtn = [NSButton buttonWithTitle:@"还原启用前的指针" target:self action:@selector(onRestoreClicked:)];
-    self.restoreBtn.frame = NSMakeRect(274, 52, 242, 46);
-    self.restoreBtn.bezelStyle = NSBezelStyleRounded;
-    self.restoreBtn.wantsLayer = YES;
-    self.restoreBtn.layer.backgroundColor = cardBg.CGColor;
-    self.restoreBtn.layer.borderColor = border.CGColor;
-    self.restoreBtn.layer.borderWidth = 1.2;
-    self.restoreBtn.layer.cornerRadius = 12;
-    self.restoreBtn.bordered = NO;
-    self.restoreBtn.attributedTitle = [[NSAttributedString alloc] initWithString:@"还原启用前的指针"
-        attributes:@{
-            NSForegroundColorAttributeName: ink,
-            NSFontAttributeName: [NSFont systemFontOfSize:14 weight:NSFontWeightSemibold],
-            NSParagraphStyleAttributeName: ps
-        }];
-    [root addSubview:self.restoreBtn];
+    self.restoreBtn = [[PillButton alloc] initWithFrame:NSMakeRect(pad + btnW + 14, 60, W - pad * 2 - btnW - 14, 44)];
+    self.restoreBtn.label = @"还原启用前的指针";
+    self.restoreBtn.labelFont = [NSFont systemFontOfSize:13.5 weight:NSFontWeightSemibold];
+    self.restoreBtn.fillColor = [NSColor whiteColor];
+    self.restoreBtn.hoverFillColor = cardBg;
+    self.restoreBtn.textColor = ink;
+    self.restoreBtn.borderColor = border;
+    self.restoreBtn.radius = 12;
+    self.restoreBtn.target = self;
+    self.restoreBtn.action = @selector(onRestoreClicked:);
+    [self.detailView addSubview:self.restoreBtn];
 
-    // 5. Footer: Launch at login + friendly note
-    self.loginCheck = [NSButton checkboxWithTitle:@"开机自动保持此皮肤" target:self action:@selector(onLoginToggle:)];
-    self.loginCheck.frame = NSMakeRect(26, 18, 175, 22);
+    // 5. Footer
+    self.loginCheck = [NSButton checkboxWithTitle:@"开机自动保持当前皮肤" target:self action:@selector(onLoginToggle:)];
+    self.loginCheck.frame = NSMakeRect(pad, 20, 175, 20);
+    self.loginCheck.font = [NSFont systemFontOfSize:11.5];
     self.loginCheck.state = [self.manager isLaunchAgentInstalled] ? NSControlStateValueOn : NSControlStateValueOff;
-    [root addSubview:self.loginCheck];
+    [self.detailView addSubview:self.loginCheck];
 
-    NSTextField *tip = [NSTextField labelWithString:@"提示：请在 系统设置→辅助功能→指针 中保持默认外观"];
-    tip.frame = NSMakeRect(204, 20, 314, 18);
+    NSTextField *tip = [NSTextField labelWithString:@"请在 系统设置 → 辅助功能 → 指针 中保持默认外观"];
+    tip.frame = NSMakeRect(pad + 180, 21, W - pad * 2 - 180, 17);
     tip.alignment = NSTextAlignmentRight;
     tip.font = [NSFont systemFontOfSize:11];
     tip.textColor = muted;
-    [root addSubview:tip];
-
-    [self.window makeKeyAndOrderFront:nil];
-    [NSApp activateIgnoringOtherApps:YES];
+    [self.detailView addSubview:tip];
 }
 
-- (void)buildSidebar {
-    for (NSView *view in [self.sidebar.subviews copy]) [view removeFromSuperview];
-    self.sidebar.wantsLayer = YES;
-    self.sidebar.layer.backgroundColor = [NSColor colorWithWhite:0.94 alpha:1].CGColor;
-    NSTextField *heading = [NSTextField labelWithString:@"皮肤"];
-    heading.frame = NSMakeRect(14, 600, 160, 24); heading.font = [NSFont boldSystemFontOfSize:17]; [self.sidebar addSubview:heading];
-    NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(0, 100, 190, 490)];
-    scroll.hasVerticalScroller = YES; scroll.drawsBackground = NO;
-    CGFloat height = MAX(490, self.skins.count * 68);
-    NSView *list = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 180, height)];
-    NSString *activeID = [self.manager readSavedState][@"skinId"];
-    for (NSUInteger i = 0; i < self.skins.count; i++) {
-        NSDictionary *item = self.skins[i], *skin = item[@"skin"];
-        CGFloat y = height - (i + 1) * 68;
-        NSString *badge = [skin[@"id"] isEqual:activeID] ? @" · 已启用" : @"";
-        NSString *title = [NSString stringWithFormat:@"%@\n%@%@%@", skin[@"name"], [item[@"imported"] boolValue] ? @"已导入" : @"内置", badge, i == self.selectedSkin ? @" · 选中" : @""];
-        NSButton *button = [NSButton buttonWithTitle:title target:self action:@selector(selectSkin:)];
-        button.frame = NSMakeRect(6,y,174,64); button.tag = i; button.bezelStyle = NSBezelStyleRounded;
-        button.image = renderSVGToNSImage([item[@"path"] stringByAppendingPathComponent:@"svg/01_arrow.svg"],40);
-        button.imagePosition = NSImageLeft; button.font = [NSFont systemFontOfSize:11];
-        [list addSubview:button];
-    }
-    scroll.documentView = list; [self.sidebar addSubview:scroll];
-    NSButton *add = [NSButton buttonWithTitle:@"+ 导入皮肤文件夹…" target:self action:@selector(importSkin:)]; add.frame = NSMakeRect(8,52,174,32); [self.sidebar addSubview:add];
-    NSButton *remove = [NSButton buttonWithTitle:@"移除已导入皮肤" target:self action:@selector(removeSkin:)]; remove.frame = NSMakeRect(8,16,174,30); remove.enabled = [self.skins[self.selectedSkin][@"imported"] boolValue]; [self.sidebar addSubview:remove];
-}
-- (void)selectSkin:(NSButton *)sender {
+- (void)selectSkin:(SkinRowView *)sender {
+    if (sender.tag == self.selectedSkin) return;
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(applyNow) object:nil];
     self.selectedSkin = sender.tag;
     self.manager = [[SkinManager alloc] initWithSkinDir:self.skins[self.selectedSkin][@"path"]];
-    [self buildWindow];
+    [self refreshAll];
 }
+
 - (void)importSkin:(id)sender {
-    NSOpenPanel *panel = [NSOpenPanel openPanel]; panel.canChooseDirectories = YES; panel.canChooseFiles = NO; panel.allowsMultipleSelection = NO;
+    NSOpenPanel *panel = [NSOpenPanel openPanel];
+    panel.canChooseDirectories = YES;
+    panel.canChooseFiles = NO;
+    panel.allowsMultipleSelection = NO;
+    panel.prompt = @"导入皮肤";
     if ([panel runModal] != NSModalResponseOK) return;
-    NSString *source = panel.URL.path; NSDictionary *skin = loadSkinAtPath(source);
+    NSString *source = panel.URL.path;
+    NSDictionary *skin = loadSkinAtPath(source);
     NSString *sid = skin[@"id"];
-    BOOL duplicate = NO; for (NSDictionary *item in self.skins) if ([item[@"skin"][@"id"] isEqual:sid]) duplicate = YES;
-    if (!skin || duplicate) { NSAlert *a = [[NSAlert alloc] init]; a.messageText = duplicate ? @"皮肤 ID 已存在" : @"皮肤配置或 SVG 无效"; [a runModal]; return; }
-    NSFileManager *fm = NSFileManager.defaultManager; NSError *error = nil;
+    BOOL duplicate = NO;
+    for (NSDictionary *item in self.skins) {
+        if ([item[@"skin"][@"id"] isEqual:sid]) duplicate = YES;
+    }
+    if (!skin || duplicate) {
+        NSAlert *a = [[NSAlert alloc] init];
+        a.messageText = duplicate ? @"皮肤 ID 已存在" : @"皮肤配置或 SVG 无效";
+        a.informativeText = duplicate ? @"请先移除同名已导入皮肤或修改 skin.json 中的 id。" : @"请确保文件夹内包含合法的 skin.json 与全部 15 态 256×256 SVG。";
+        [a runModal];
+        return;
+    }
+    NSFileManager *fm = NSFileManager.defaultManager;
+    NSError *error = nil;
     [fm createDirectoryAtPath:importedSkinsDir() withIntermediateDirectories:YES attributes:nil error:&error];
     NSString *destination = [importedSkinsDir() stringByAppendingPathComponent:sid];
-    if (error || ![fm copyItemAtPath:source toPath:destination error:&error]) { NSAlert *a = [[NSAlert alloc] init]; a.messageText = @"导入失败"; a.informativeText = error.localizedDescription ?: @""; [a runModal]; return; }
+    if (error || ![fm copyItemAtPath:source toPath:destination error:&error]) {
+        NSAlert *a = [[NSAlert alloc] init];
+        a.messageText = @"导入失败";
+        a.informativeText = error.localizedDescription ?: @"";
+        [a runModal];
+        return;
+    }
     self.skins = discoverSkins(YES);
-    for (NSUInteger i = 0; i < self.skins.count; i++) if ([self.skins[i][@"skin"][@"id"] isEqual:sid]) { self.selectedSkin = i; break; }
-    self.manager = [[SkinManager alloc] initWithSkinDir:self.skins[self.selectedSkin][@"path"]]; [self buildWindow];
+    for (NSUInteger i = 0; i < self.skins.count; i++) {
+        if ([self.skins[i][@"skin"][@"id"] isEqual:sid]) { self.selectedSkin = i; break; }
+    }
+    self.manager = [[SkinManager alloc] initWithSkinDir:self.skins[self.selectedSkin][@"path"]];
+    [self refreshAll];
 }
+
 - (void)removeSkin:(id)sender {
     NSDictionary *item = self.skins[self.selectedSkin];
     if (![item[@"imported"] boolValue]) return;
-    if (self.manager.isEnabled) { NSAlert *a = [[NSAlert alloc] init]; a.messageText = @"请先还原正在使用的皮肤"; [a runModal]; return; }
+    if (self.manager.isEnabled) {
+        NSAlert *a = [[NSAlert alloc] init];
+        a.messageText = @"请先还原正在使用的皮肤";
+        [a runModal];
+        return;
+    }
+    NSString *removedPrefix = item[@"path"];
     NSError *error = nil;
-    if (![NSFileManager.defaultManager removeItemAtPath:item[@"path"] error:&error]) { NSAlert *a = [[NSAlert alloc] init]; a.messageText = @"移除失败"; a.informativeText = error.localizedDescription ?: @""; [a runModal]; return; }
-    self.skins = discoverSkins(YES); self.selectedSkin = 0;
-    self.manager = [[SkinManager alloc] initWithSkinDir:self.skins[0][@"path"]]; [self buildWindow];
+    if (![NSFileManager.defaultManager removeItemAtPath:removedPrefix error:&error]) {
+        NSAlert *a = [[NSAlert alloc] init];
+        a.messageText = @"移除失败";
+        a.informativeText = error.localizedDescription ?: @"";
+        [a runModal];
+        return;
+    }
+    for (NSString *k in [self.imageCache.allKeys copy]) {
+        if ([k hasPrefix:removedPrefix]) [self.imageCache removeObjectForKey:k];
+    }
+    self.skins = discoverSkins(YES);
+    self.selectedSkin = 0;
+    self.manager = [[SkinManager alloc] initWithSkinDir:self.skins[0][@"path"]];
+    [self refreshAll];
 }
 
 - (void)applyNow {
@@ -916,13 +1323,19 @@ static NSArray<NSDictionary *> *discoverSkins(BOOL includeImported) {
     NSInteger n = [self.manager changeCursorsAtSize:self.currentSize restore:NO];
     if (n > 0) {
         [[NSUserDefaults standardUserDefaults] setInteger:self.currentSize forKey:@"cursorLogicalSize"];
-        if (self.loginCheck.state == NSControlStateValueOn)
-            [self.manager setLaunchAtLogin:YES logicalSize:self.currentSize];
+        if (self.loginCheck.state == NSControlStateValueOn) {
+            if (![self.manager setLaunchAtLogin:YES logicalSize:self.currentSize]) {
+                self.loginCheck.state = [self.manager isLaunchAgentInstalled] ? NSControlStateValueOn : NSControlStateValueOff;
+                self.manager.lastStatus = @"皮肤已启用，但开机自启配置更新失败";
+            }
+        }
         [[NSCursor arrowCursor] set];
     }
+    self.enableBtn.label = self.manager.isEnabled ? @"更新当前皮肤" : @"启用皮肤";
+    [self.enableBtn setNeedsDisplay:YES];
     self.statusLabel.stringValue = self.manager.lastStatus;
-    self.statusLabel.textColor = n > 0 ? self.accentColor : colorFromHex(@"#E05A4E", 1.0);
-    [self buildSidebar];
+    self.statusLabel.textColor = n > 0 ? colorFromHex(@"#1C8A57", 1.0) : colorFromHex(@"#E05A4E", 1.0);
+    [self refreshSidebar];
 }
 
 - (void)onEnableClicked:(id)sender {
@@ -934,14 +1347,17 @@ static NSArray<NSDictionary *> *discoverSkins(BOOL includeImported) {
     NSInteger n = [self.manager changeCursorsAtSize:0 restore:YES];
     if (n >= 0) [[NSCursor arrowCursor] set];
     self.loginCheck.state = [self.manager isLaunchAgentInstalled] ? NSControlStateValueOn : NSControlStateValueOff;
+    self.enableBtn.label = self.manager.isEnabled ? @"更新当前皮肤" : @"启用皮肤";
+    [self.enableBtn setNeedsDisplay:YES];
     self.statusLabel.stringValue = self.manager.lastStatus;
     self.statusLabel.textColor = n >= 0 ? self.mutedColor : colorFromHex(@"#E05A4E", 1.0);
-    [self buildSidebar];
+    [self refreshSidebar];
 }
 
 - (void)onSizeChanged:(NSSlider *)slider {
     self.currentSize = (NSInteger)round(slider.doubleValue);
-    self.sizeLabel.stringValue = [NSString stringWithFormat:@"指针尺寸：%ld pt（支持实时无损缩放）", (long)self.currentSize];
+    self.sizeValueLabel.stringValue = [NSString stringWithFormat:@"%ld pt · 实时无损缩放", (long)self.currentSize];
+    [self refreshPresetStyles];
     if (self.manager.isEnabled) {
         // Debounce live SVG re-rendering to 120ms so slider drag stays silky smooth
         [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(applyNow) object:nil];
@@ -949,10 +1365,11 @@ static NSArray<NSDictionary *> *discoverSkins(BOOL includeImported) {
     }
 }
 
-- (void)onPresetClicked:(NSButton *)btn {
+- (void)onPresetClicked:(PillButton *)btn {
     self.currentSize = btn.tag;
     self.sizeSlider.doubleValue = (double)self.currentSize;
-    self.sizeLabel.stringValue = [NSString stringWithFormat:@"指针尺寸：%ld pt（支持实时无损缩放）", (long)self.currentSize];
+    self.sizeValueLabel.stringValue = [NSString stringWithFormat:@"%ld pt · 实时无损缩放", (long)self.currentSize];
+    [self refreshPresetStyles];
     if (self.manager.isEnabled) {
         [self applyNow];
     }
