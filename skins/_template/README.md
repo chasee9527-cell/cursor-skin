@@ -2,7 +2,7 @@
 
 这是 CursorSkin 的 **空白 15 态皮肤模板**，用于从零开始制作一套跨平台鼠标指针皮肤。
 
-它不包含任何成品图形，只提供**可直接跑通校验与构建流程的 `skin.json` 骨架**。
+它不包含任何成品图形，只提供**补齐 15 张 SVG 后即可跑通校验与构建流程的 `skin.json` 骨架**。
 
 > `_template` 以 `_` 开头，`python3 tools/validate_skin.py --all`、`python3 tools/build_all.py --all` 和 `CursorSkin.app` 都会自动跳过它，因此模板缺少 SVG 不会污染正常构建。
 

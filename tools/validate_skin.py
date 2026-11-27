@@ -9,8 +9,26 @@ from pathlib import Path
 from tool_utils import ROOT, list_skin_ids
 
 SLOTS = set('Arrow IBeam Hand Wait No SizeWE SizeNS SizeNWSE SizeNESW SizeAll Crosshair NWPen Help AppStarting UpArrow'.split())
+STANDARD_MAC_SLOTS = {
+    'Arrow': ['com.apple.coregraphics.ArrowS', 'com.apple.coregraphics.Arrow'],
+    'IBeam': ['com.apple.coregraphics.IBeamS', 'com.apple.coregraphics.IBeam', 'com.apple.coregraphics.IBeamXOR', 'com.apple.cursor.26'],
+    'Hand': ['com.apple.cursor.13'],
+    'Wait': ['com.apple.coregraphics.Wait'],
+    'No': ['com.apple.cursor.3', 'com.apple.cursor.25'],
+    'SizeWE': ['com.apple.cursor.17', 'com.apple.cursor.18', 'com.apple.cursor.19', 'com.apple.cursor.27', 'com.apple.cursor.28', 'com.apple.cursor.38'],
+    'SizeNS': ['com.apple.cursor.21', 'com.apple.cursor.22', 'com.apple.cursor.23', 'com.apple.cursor.31', 'com.apple.cursor.32', 'com.apple.cursor.36'],
+    'SizeAll': ['com.apple.coregraphics.Move', 'com.apple.cursor.11', 'com.apple.cursor.39'],
+    'SizeNWSE': ['com.apple.cursor.33', 'com.apple.cursor.34', 'com.apple.cursor.35'],
+    'SizeNESW': ['com.apple.cursor.29', 'com.apple.cursor.30', 'com.apple.cursor.37'],
+    'Crosshair': ['com.apple.cursor.20', 'com.apple.cursor.7'],
+    'NWPen': [],
+    'Help': ['com.apple.cursor.40'],
+    'AppStarting': ['com.apple.cursor.4'],
+    'UpArrow': ['com.apple.cursor.24', 'com.apple.coregraphics.ArrowCtx'],
+}
 COLORS = ('ink', 'accent', 'cream', 'stickerBg', 'canvasBg', 'cardBg')
 ID = re.compile(r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
+UNSAFE_NAME_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 
 def validate(path, check_folder=False):
     path = Path(path)
@@ -29,6 +47,10 @@ def validate(path, check_folder=False):
     for key in ('id', 'name', 'subtitle', 'tagline', 'version'):
         if not isinstance(skin.get(key), str) or not skin[key].strip():
             add('error', key, 'must be a nonempty string', 'Provide a nonempty string.')
+    sname = skin.get('name')
+    if isinstance(sname, str) and sname.strip():
+        if UNSAFE_NAME_CHARS.search(sname) or sname.strip() in ('.', '..') or '..' in sname:
+            add('error', 'name', 'contains unsafe path characters', 'Remove path separators, "..", or Windows-reserved filename characters.')
     sid = skin.get('id')
     if not isinstance(sid, str) or not ID.fullmatch(sid): add('error', 'id', 'invalid skin ID', 'Use lowercase letters and digits separated by single hyphens.')
     elif check_folder and sid != path.name: add('error', 'id', 'does not match folder name', f'Set id to {path.name}.')
@@ -55,6 +77,10 @@ def validate(path, check_folder=False):
                 add('error', prefix+'.'+field, 'must be a nonempty string', 'Provide this field.')
             elif value in seen[field]: add('error', prefix+'.'+field, f'duplicate {value}', 'Use a unique value.')
             else: seen[field].add(value)
+        for text_field in ('label', 'caption'):
+            val = c.get(text_field)
+            if not isinstance(val, str) or not val.strip():
+                add('error', prefix+'.'+text_field, 'must be a nonempty string', f'Provide a human-readable {text_field}.')
         frames = c.get('frames')
         if frames is not None:
             if not isinstance(frames, list) or len(frames) < 2: add('error', prefix+'.frames', 'requires at least two frames', 'Provide two or more SVG frame names.')
@@ -72,7 +98,14 @@ def validate(path, check_folder=False):
         if c.get('winSlot') != 'NWPen' and not ids: add('error', prefix+'.macIds', 'no macOS slot mapping', 'Map at least one macOS slot.')
         for mid in ids:
             if mid in seen['macIds']: add('error', prefix+'.macIds', f'duplicate {mid}', 'Map each macOS slot only once.')
+            if not (mid.startswith('com.apple.coregraphics.') or mid.startswith('com.apple.cursor.')):
+                add('warning', prefix+'.macIds', f'non-standard macOS slot identifier {mid!r}', 'Use standard com.apple.coregraphics.* or com.apple.cursor.* IDs.')
             seen['macIds'].add(mid)
+        expected_mac = STANDARD_MAC_SLOTS.get(c.get('winSlot'))
+        if expected_mac is not None:
+            missing_mac = [m for m in expected_mac if m not in ids]
+            if missing_mac:
+                add('warning', prefix+'.macIds', f'missing recommended macOS slots: {missing_mac}', 'Include all recommended macOS aliases for complete system coverage.')
         for name in [c.get('file')] + (frames if isinstance(frames, list) else []):
             if not isinstance(name, str) or not name or Path(name).name != name or name in ('.', '..'):
                 add('error', prefix+'.file/frames', f'invalid SVG name {name!r}', 'Use a filename stem under svg/.'); continue

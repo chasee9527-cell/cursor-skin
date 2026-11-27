@@ -87,9 +87,12 @@ def build_mac_app():
             ignore=shutil.ignore_patterns("raw", "model-sheet", "*.md", ".DS_Store"),
         )
 
-    # 3. Generate high-res AppIcon.icns from 01_arrow.svg
+    # 3. Generate high-res AppIcon.icns from the chosen skin's Arrow cursor SVG
+    with open(os.path.join(skin_dir, "skin.json"), "r", encoding="utf-8") as f:
+        hero_skin = json.load(f)
+    arrow_cursor = next((c for c in hero_skin["cursors"] if c.get("winSlot") == "Arrow"), hero_skin["cursors"][0])
     icns_path = os.path.join(res_dir, "AppIcon.icns")
-    build_icns(os.path.join(skin_dir, "svg", "01_arrow.svg"), icns_path)
+    build_icns(os.path.join(skin_dir, "svg", f"{arrow_cursor['file']}.svg"), icns_path)
 
     # 4. Write Info.plist + standard macOS PkgInfo (APPL????)
     plist = f"""<?xml version="1.0" encoding="UTF-8"?>

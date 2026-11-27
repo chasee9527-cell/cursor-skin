@@ -352,13 +352,22 @@
 </div>
 
 <script>
+const SKIN_ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SAFE_STEM_RE = /^[A-Za-z0-9._-]+$/;
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 const params = new URLSearchParams(location.search);
-const SKIN_ID = params.get('skin') || 'fang-black-cat';
+const rawSkinParam = params.get('skin');
+const SKIN_ID = (rawSkinParam && SKIN_ID_RE.test(rawSkinParam)) ? rawSkinParam : 'fang-black-cat';
 const select = document.getElementById('skinSelect');
 if (![...select.options].some(option => option.value === SKIN_ID)) select.add(new Option(SKIN_ID, SKIN_ID));
 select.value = SKIN_ID;
 select.addEventListener('change', () => { const url = new URL(location.href); url.searchParams.set('skin', select.value); location.href = url; });
-const SKIN_BASE = `../skins/${SKIN_ID}`;
+const SKIN_BASE = `../skins/${encodeURIComponent(SKIN_ID)}`;
+function safeColor(v, fallback) { return (typeof v === 'string' && HEX_COLOR_RE.test(v)) ? v : fallback; }
+function safeSvgUrl(stem) {
+  if (typeof stem !== 'string' || !SAFE_STEM_RE.test(stem) || stem === '.' || stem === '..') throw new Error(`非法 SVG 文件名: ${stem}`);
+  return `${SKIN_BASE}/svg/${encodeURIComponent(stem)}.svg`;
+}
 
 let skinData = null;
 let svgCache = {};
@@ -419,23 +428,31 @@ async function init() {
   document.getElementById('skinSub').textContent = `${skinData.subtitle} — 悬停任意卡片或下方桌面场景，实时测试指针大小与热区精度`;
 
   // Palette display & theme sync
-  const pal = skinData.palette;
-  if (pal) {
-    document.documentElement.style.setProperty('--bg', pal.canvasBg || '#FEFAF1');
-    document.documentElement.style.setProperty('--card', pal.cardBg || '#F3E9DA');
-    document.documentElement.style.setProperty('--ink', pal.ink || '#252221');
-    document.documentElement.style.setProperty('--accent', pal.accent || '#E87C6A');
-    document.documentElement.style.setProperty('--cream', pal.cream || '#F8EDD6');
-  }
+  const pal = skinData.palette || {};
+  document.documentElement.style.setProperty('--bg', safeColor(pal.canvasBg, '#FEFAF1'));
+  document.documentElement.style.setProperty('--card', safeColor(pal.cardBg, '#F3E9DA'));
+  document.documentElement.style.setProperty('--ink', safeColor(pal.ink, '#252221'));
+  document.documentElement.style.setProperty('--accent', safeColor(pal.accent, '#E87C6A'));
+  document.documentElement.style.setProperty('--cream', safeColor(pal.cream, '#F8EDD6'));
   const swatches = skinData.paletteLabels || [
     ['主描边', pal.ink],
     ['主题强调', pal.accent],
     ['浅色点缀', pal.cream],
     ['画布底色', pal.canvasBg],
   ];
-  document.getElementById('paletteBar').innerHTML = swatches.map(([label, hex]) =>
-    `<span class="swatch"><i class="dot" style="background:${hex}"></i>${label} <code>${hex}</code></span>`
-  ).join('');
+  const palBar = document.getElementById('paletteBar');
+  palBar.replaceChildren();
+  for (const [label, hex] of swatches) {
+    const sw = document.createElement('span');
+    sw.className = 'swatch';
+    const dot = document.createElement('i');
+    dot.className = 'dot';
+    dot.style.background = safeColor(hex, '#CCCCCC');
+    const code = document.createElement('code');
+    code.textContent = String(hex ?? '');
+    sw.append(dot, document.createTextNode(`${String(label ?? '')} `), code);
+    palBar.appendChild(sw);
+  }
 
   // Preload all SVG files (base + animation frames)
   const names = new Set();
@@ -444,27 +461,49 @@ async function init() {
     (c.frames || []).forEach(f => names.add(f));
   }
   await Promise.all([...names].map(async n => {
-    svgCache[n] = await loadText(`${SKIN_BASE}/svg/${n}.svg`);
+    svgCache[n] = await loadText(safeSvgUrl(n));
   }));
 
-  // Render 15 cards
+  // Render 15 cards using safe DOM APIs (no unescaped innerHTML)
   const grid = document.getElementById('grid15');
-  grid.innerHTML = skinData.cursors.map((c, idx) => {
-    const hsX = (c.hotspot[0] / 256 * 112 + 6).toFixed(1);
-    const hsY = (c.hotspot[1] / 256 * 112 + 6).toFixed(1);
-    const animTag = c.frames ? `<span class="badge-anim">${c.frames.length}帧动效</span>` : '';
-    return `
-      <div class="cursor-card" data-cur="${c.id}">
-        ${animTag}
-        <div class="cursor-stage">
-          <img id="thumb-${c.id}" src="${SKIN_BASE}/svg/${c.file}.svg" alt="${c.label}" />
-          <div class="hs-marker" style="left:${hsX}px; top:${hsY}px;" title="Hotspot (${c.hotspot[0]}, ${c.hotspot[1]})"></div>
-        </div>
-        <div class="card-title">${String(idx+1).padStart(2,'0')} · ${c.label}</div>
-        <div class="card-cap">${c.caption}</div>
-        <div class="card-meta">${c.winFile} · (${c.hotspot[0]},${c.hotspot[1]})</div>
-      </div>`;
-  }).join('');
+  grid.replaceChildren();
+  skinData.cursors.forEach((c, idx) => {
+    const hsX = (Number(c.hotspot[0]) / 256 * 112 + 6).toFixed(1);
+    const hsY = (Number(c.hotspot[1]) / 256 * 112 + 6).toFixed(1);
+    const card = document.createElement('div');
+    card.className = 'cursor-card';
+    card.setAttribute('data-cur', String(c.id || ''));
+    if (c.frames && c.frames.length) {
+      const badge = document.createElement('span');
+      badge.className = 'badge-anim';
+      badge.textContent = `${c.frames.length}帧动效`;
+      card.appendChild(badge);
+    }
+    const stage = document.createElement('div');
+    stage.className = 'cursor-stage';
+    const img = document.createElement('img');
+    img.id = `thumb-${c.id}`;
+    img.src = safeSvgUrl(c.file);
+    img.alt = String(c.label || '');
+    const marker = document.createElement('div');
+    marker.className = 'hs-marker';
+    marker.style.left = `${hsX}px`;
+    marker.style.top = `${hsY}px`;
+    marker.title = `Hotspot (${c.hotspot[0]}, ${c.hotspot[1]})`;
+    stage.append(img, marker);
+
+    const title = document.createElement('div');
+    title.className = 'card-title';
+    title.textContent = `${String(idx + 1).padStart(2, '0')} · ${c.label}`;
+    const cap = document.createElement('div');
+    cap.className = 'card-cap';
+    cap.textContent = String(c.caption || '');
+    const meta = document.createElement('div');
+    meta.className = 'card-meta';
+    meta.textContent = `${c.winFile} · (${c.hotspot[0]},${c.hotspot[1]})`;
+    card.append(stage, title, cap, meta);
+    grid.appendChild(card);
+  });
 
   applyAllCursors();
   let lastFrames = "";
@@ -502,8 +541,14 @@ document.getElementById('toggleHs').addEventListener('click', e => {
 });
 
 init().catch(err => {
-  document.getElementById('grid15').innerHTML =
-    `<p style="color:#E87C6A;font-weight:600">加载失败：${err.message}。请使用本地服务器运行：<code>python3 -m http.server 8765</code> 后打开 <code>http://127.0.0.1:8765/preview/</code></p>`;
+  const grid = document.getElementById('grid15');
+  grid.replaceChildren();
+  const p = document.createElement('p');
+  p.style.cssText = 'color:#E87C6A;font-weight:600';
+  const c1 = document.createElement('code'); c1.textContent = 'python3 -m http.server 8765';
+  const c2 = document.createElement('code'); c2.textContent = 'http://127.0.0.1:8765/preview/';
+  p.append(document.createTextNode(`加载失败：${err.message}。请使用本地服务器运行：`), c1, document.createTextNode(' 后打开 '), c2);
+  grid.appendChild(p);
 });
 </script>
 </body>

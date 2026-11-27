@@ -481,15 +481,17 @@ static NSString *loginSession(void) {
     return [[NSFileManager defaultManager] fileExistsAtPath:[self launchAgentPath]];
 }
 
-- (void)setLaunchAtLogin:(BOOL)enable logicalSize:(NSInteger)ptSize {
+- (BOOL)setLaunchAtLogin:(BOOL)enable logicalSize:(NSInteger)ptSize {
     NSString *plistPath = [self launchAgentPath];
     NSFileManager *fm = [NSFileManager defaultManager];
     if (!enable) {
-        [fm removeItemAtPath:plistPath error:nil];
-        return;
+        if (![fm fileExistsAtPath:plistPath]) return YES;
+        return [fm removeItemAtPath:plistPath error:nil];
     }
-    [fm createDirectoryAtPath:[plistPath stringByDeletingLastPathComponent]
-  withIntermediateDirectories:YES attributes:nil error:nil];
+    if (![fm createDirectoryAtPath:[plistPath stringByDeletingLastPathComponent]
+       withIntermediateDirectories:YES attributes:nil error:nil]) {
+        return NO;
+    }
 
     NSString *execPath = [[NSBundle mainBundle] executablePath];
     NSString *skinId = self.skin[@"id"] ?: @"cursor-skin";
@@ -498,7 +500,7 @@ static NSString *loginSession(void) {
         @"ProgramArguments": @[execPath, @"--apply-and-exit", @"--skin", skinId, @"--size", [NSString stringWithFormat:@"%ld", (long)ptSize]],
         @"RunAtLoad": @YES,
     };
-    [plist writeToFile:plistPath atomically:YES];
+    return [plist writeToFile:plistPath atomically:YES];
 }
 
 @end
@@ -957,10 +959,19 @@ static NSArray<NSDictionary *> *discoverSkins(BOOL includeImported) {
 }
 
 - (void)onLoginToggle:(NSButton *)chk {
-    if (chk.state == NSControlStateValueOn && !self.manager.isEnabled) {
-        chk.state = NSControlStateValueOff; self.statusLabel.stringValue = @"请先启用选中的皮肤"; return;
+    BOOL enable = (chk.state == NSControlStateValueOn);
+    if (enable && !self.manager.isEnabled) {
+        chk.state = NSControlStateValueOff;
+        self.statusLabel.stringValue = @"请先启用选中的皮肤";
+        self.statusLabel.textColor = colorFromHex(@"#E05A4E", 1.0);
+        return;
     }
-    [self.manager setLaunchAtLogin:(chk.state == NSControlStateValueOn) logicalSize:self.currentSize];
+    BOOL ok = [self.manager setLaunchAtLogin:enable logicalSize:self.currentSize];
+    chk.state = [self.manager isLaunchAgentInstalled] ? NSControlStateValueOn : NSControlStateValueOff;
+    if (!ok) {
+        self.statusLabel.stringValue = enable ? @"开机自启配置写入失败，请检查权限后重试" : @"开机自启配置移除失败，请重试";
+        self.statusLabel.textColor = colorFromHex(@"#E05A4E", 1.0);
+    }
 }
 
 @end

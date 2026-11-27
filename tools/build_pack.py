@@ -243,7 +243,14 @@ def generate_win7_guide(skin):
     return "\n".join(lines)
 
 
-def build_skin(skin_id, win_sizes):
+def safe_output_stem(skin_name, skin_id, disambiguate=False):
+    clean = skin_name.strip()
+    if not clean or any(ch in clean for ch in '<>:"/\\|?*') or '..' in clean or clean in ('.', '..'):
+        raise ValueError(f"Unsafe skin name for Windows pack output: {skin_name!r}")
+    return f"{clean}-{skin_id}-Windows指针包" if disambiguate else f"{clean}-Windows指针包"
+
+
+def build_skin(skin_id, win_sizes, disambiguate=False):
     ensure_helper("svg2png")
     skin_dir = os.path.join(ROOT, "skins", skin_id)
     with open(os.path.join(skin_dir, "skin.json"), "r", encoding="utf-8") as f:
@@ -251,7 +258,12 @@ def build_skin(skin_id, win_sizes):
 
     svg_dir = os.path.join(skin_dir, "svg")
     cache_dir = os.path.join(ROOT, "dist", ".cache", skin_id)
-    win_out = os.path.join(ROOT, "dist", "windows", f"{skin['name']}-Windows指针包")
+    win_root = os.path.realpath(os.path.join(ROOT, "dist", "windows"))
+    os.makedirs(win_root, exist_ok=True)
+    stem = safe_output_stem(skin["name"], skin_id, disambiguate=disambiguate)
+    win_out = os.path.realpath(os.path.join(win_root, stem))
+    if os.path.dirname(win_out) != win_root:
+        raise ValueError(f"Refusing to write outside dist/windows: {win_out}")
     os.makedirs(cache_dir, exist_ok=True)
     if os.path.exists(win_out):
         shutil.rmtree(win_out)
@@ -308,7 +320,7 @@ def build_skin(skin_id, win_sizes):
         f.write(generate_win7_guide(skin))
 
     # Create zip archive too for easy sharing / size check
-    zip_base = os.path.join(ROOT, "dist", "windows", f"{skin['name']}-Windows指针包")
+    zip_base = os.path.join(win_root, stem)
     zip_path = shutil.make_archive(zip_base, "zip", os.path.dirname(win_out), os.path.basename(win_out))
 
     raw_bytes = sum(os.path.getsize(os.path.join(win_out, fn)) for fn in os.listdir(win_out))
@@ -325,5 +337,13 @@ if __name__ == "__main__":
     ap.add_argument("--win-sizes", default="32,48,64,96")
     args = ap.parse_args()
     sizes = [int(x.strip()) for x in args.win_sizes.split(",") if x.strip()]
-    for skin_id in list_skin_ids() if args.all else [args.skin_id]:
-        build_skin(skin_id, sizes)
+    target_ids = list_skin_ids() if args.all else [args.skin_id]
+    name_counts = {}
+    for sid in target_ids:
+        with open(os.path.join(ROOT, "skins", sid, "skin.json"), "r", encoding="utf-8") as f:
+            nm = json.load(f)["name"].strip()
+        name_counts[nm] = name_counts.get(nm, 0) + 1
+    for skin_id in target_ids:
+        with open(os.path.join(ROOT, "skins", skin_id, "skin.json"), "r", encoding="utf-8") as f:
+            nm = json.load(f)["name"].strip()
+        build_skin(skin_id, sizes, disambiguate=(name_counts[nm] > 1))
