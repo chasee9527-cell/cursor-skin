@@ -233,6 +233,202 @@ static NSString *loginSession(void) {
     return [NSString stringWithFormat:@"%s/%u", boot, (unsigned)session];
 }
 
+// --- Native macOS system cursor fallback builders (used when resetting to OS default) ---
+static NSArray<NSString *> *coreGraphicsCursorNames(void) {
+    return @[
+        @"com.apple.coregraphics.ArrowS",
+        @"com.apple.coregraphics.Arrow",
+        @"com.apple.coregraphics.IBeamS",
+        @"com.apple.coregraphics.IBeam",
+        @"com.apple.coregraphics.IBeamXOR",
+        @"com.apple.coregraphics.Move",
+        @"com.apple.coregraphics.ArrowCtx",
+        @"com.apple.coregraphics.Wait",
+    ];
+}
+
+static BOOL looksLikeSystemDefaultSnapshot(NSString *name, NSDictionary *snap) {
+    NSDictionary *key = [snap[@"key"] isKindOfClass:NSDictionary.class] ? snap[@"key"] : nil;
+    if (!key) return NO;
+    double w = [key[@"w"] doubleValue], h = [key[@"h"] doubleValue];
+    NSUInteger fc = [key[@"fc"] unsignedIntegerValue];
+    if ([name hasPrefix:@"com.apple.coregraphics.Arrow"] && ![name isEqualToString:@"com.apple.coregraphics.ArrowCtx"]) {
+        return w > 0 && w <= 26 && h > 0 && h <= 26 && fc == 1;
+    }
+    if ([name hasPrefix:@"com.apple.coregraphics.IBeam"]) {
+        return w > 0 && w <= 26 && h > 0 && h <= 26 && fc == 1;
+    }
+    if ([name isEqualToString:@"com.apple.coregraphics.Move"]) {
+        return w > 0 && w <= 26 && h > 0 && h <= 26 && fc == 1;
+    }
+    if ([name isEqualToString:@"com.apple.coregraphics.ArrowCtx"]) {
+        return w > 0 && w <= 32 && h > 0 && h <= 44 && fabs(w - h) >= 4 && fc == 1;
+    }
+    if ([name isEqualToString:@"com.apple.coregraphics.Wait"]) {
+        return w > 0 && w <= 26 && h > 0 && h <= 26;
+    }
+    return NO;
+}
+
+static BOOL registerAppleSystemPDFCursor(CGSConnectionID cid, NSString *macId, NSString *folderName) {
+    NSString *base = [@"/System/Library/Frameworks/ApplicationServices.framework/Frameworks/HIServices.framework/Resources/cursors"
+                      stringByAppendingPathComponent:folderName];
+    NSString *pdfPath = [base stringByAppendingPathComponent:@"cursor.pdf"];
+    NSDictionary *info = [NSDictionary dictionaryWithContentsOfFile:[base stringByAppendingPathComponent:@"info.plist"]];
+    if (!info) return NO;
+    NSURL *pdfURL = [NSURL fileURLWithPath:pdfPath];
+    CGPDFDocumentRef doc = CGPDFDocumentCreateWithURL((__bridge CFURLRef)pdfURL);
+    if (!doc) return NO;
+    CGPDFPageRef page = CGPDFDocumentGetPage(doc, 1);
+    if (!page) { CGPDFDocumentRelease(doc); return NO; }
+    CGRect box = CGPDFPageGetBoxRect(page, kCGPDFMediaBox);
+    NSUInteger frames = MAX(1UL, [info[@"frames"] unsignedIntegerValue]);
+    CGFloat delay = [info[@"delay"] doubleValue];
+    CGPoint hs = CGPointMake([info[@"hotx"] doubleValue], [info[@"hoty"] doubleValue]);
+    CGFloat ptW = round(box.size.width), ptH = round(box.size.height / (CGFloat)frames);
+    if (ptW <= 0 || ptH <= 0) { CGPDFDocumentRelease(doc); return NO; }
+
+    CGImageRef imgs[2] = { NULL, NULL };
+    for (int s = 1; s <= 2; s++) {
+        size_t pxW = (size_t)round(ptW * s), pxH = (size_t)round(ptH * frames * s);
+        CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
+        CGContextRef ctx = CGBitmapContextCreate(NULL, pxW, pxH, 8, pxW * 4, cs,
+            (CGBitmapInfo)kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big);
+        CGColorSpaceRelease(cs);
+        if (!ctx) continue;
+        CGContextSetAllowsAntialiasing(ctx, true);
+        CGContextSetShouldAntialias(ctx, true);
+        CGContextClearRect(ctx, CGRectMake(0, 0, pxW, pxH));
+        CGContextScaleCTM(ctx, (CGFloat)pxW / box.size.width, (CGFloat)pxH / box.size.height);
+        CGContextDrawPDFPage(ctx, page);
+        imgs[s - 1] = CGBitmapContextCreateImage(ctx);
+        CGContextRelease(ctx);
+    }
+    CGPDFDocumentRelease(doc);
+    if (!imgs[0] || !imgs[1]) {
+        if (imgs[0]) CGImageRelease(imgs[0]);
+        if (imgs[1]) CGImageRelease(imgs[1]);
+        return NO;
+    }
+    const void *ptrs[2] = { imgs[0], imgs[1] };
+    CFArrayRef arr = CFArrayCreate(NULL, ptrs, 2, &kCFTypeArrayCallBacks);
+    int seed = 0;
+    CGError err = pRegCursor(cid, macId.UTF8String, true, true, CGSizeMake(ptW, ptH), hs,
+                             frames, frames > 1 ? delay : 0.0, arr, &seed);
+    CFRelease(arr);
+    CGImageRelease(imgs[0]);
+    CGImageRelease(imgs[1]);
+    return (err == kCGErrorSuccess);
+}
+
+static CGImageRef createNativeArrowImage(NSInteger pxSize) {
+    CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
+    CGContextRef ctx = CGBitmapContextCreate(NULL, pxSize, pxSize, 8, pxSize * 4, cs,
+        (CGBitmapInfo)kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big);
+    CGColorSpaceRelease(cs);
+    if (!ctx) return NULL;
+    CGContextSetAllowsAntialiasing(ctx, true);
+    CGContextSetShouldAntialias(ctx, true);
+    CGContextClearRect(ctx, CGRectMake(0, 0, pxSize, pxSize));
+    CGFloat sc = (CGFloat)pxSize / 24.0;
+    CGContextTranslateCTM(ctx, 0, pxSize);
+    CGContextScaleCTM(ctx, sc, -sc);
+
+    CGMutablePathRef path = CGPathCreateMutable();
+    CGPathMoveToPoint(path, NULL, 4.0, 4.0);
+    CGPathAddLineToPoint(path, NULL, 4.0, 20.0);
+    CGPathAddLineToPoint(path, NULL, 8.2, 15.8);
+    CGPathAddLineToPoint(path, NULL, 11.2, 21.8);
+    CGPathAddLineToPoint(path, NULL, 13.7, 20.5);
+    CGPathAddLineToPoint(path, NULL, 10.7, 14.7);
+    CGPathAddLineToPoint(path, NULL, 16.0, 14.7);
+    CGPathCloseSubpath(path);
+
+    CGContextSaveGState(ctx);
+    CGContextSetShadowWithColor(ctx, CGSizeMake(0, -0.7 * sc), 1.4 * sc,
+        [NSColor colorWithWhite:0 alpha:0.35].CGColor);
+    CGContextAddPath(ctx, path);
+    CGContextSetRGBStrokeColor(ctx, 1, 1, 1, 1);
+    CGContextSetLineWidth(ctx, 2.2);
+    CGContextSetLineJoin(ctx, kCGLineJoinRound);
+    CGContextStrokePath(ctx);
+    CGContextRestoreGState(ctx);
+
+    CGContextAddPath(ctx, path);
+    CGContextSetRGBFillColor(ctx, 0.05, 0.05, 0.06, 1);
+    CGContextFillPath(ctx);
+    CGPathRelease(path);
+
+    CGImageRef img = CGBitmapContextCreateImage(ctx);
+    CGContextRelease(ctx);
+    return img;
+}
+
+static CGImageRef createNativeWaitStripImage(NSInteger pxSize) {
+    NSInteger frames = 8;
+    NSInteger totalH = pxSize * frames;
+    CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
+    CGContextRef ctx = CGBitmapContextCreate(NULL, pxSize, totalH, 8, pxSize * 4, cs,
+        (CGBitmapInfo)kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big);
+    CGColorSpaceRelease(cs);
+    if (!ctx) return NULL;
+    CGContextSetAllowsAntialiasing(ctx, true);
+    CGContextSetShouldAntialias(ctx, true);
+    CGContextClearRect(ctx, CGRectMake(0, 0, pxSize, totalH));
+    CGFloat sc = (CGFloat)pxSize / 24.0;
+    const CGFloat colors[6][3] = {
+        {0.25, 0.68, 0.98}, {0.36, 0.84, 0.45}, {0.99, 0.84, 0.24},
+        {0.99, 0.56, 0.24}, {0.95, 0.34, 0.42}, {0.68, 0.44, 0.96},
+    };
+    for (NSInteger f = 0; f < frames; f++) {
+        CGFloat yOff = (CGFloat)(frames - 1 - f) * (CGFloat)pxSize;
+        CGFloat cx = 12.0 * sc, cy = yOff + 12.0 * sc, r = 8.2 * sc;
+        CGFloat rot = (CGFloat)f * (M_PI * 2.0 / frames);
+        for (int s = 0; s < 6; s++) {
+            CGFloat a0 = rot + s * (M_PI / 3.0), a1 = a0 + (M_PI / 3.0) + 0.02;
+            CGContextBeginPath(ctx);
+            CGContextMoveToPoint(ctx, cx, cy);
+            CGContextAddArc(ctx, cx, cy, r, a0, a1, 0);
+            CGContextClosePath(ctx);
+            CGContextSetRGBFillColor(ctx, colors[s][0], colors[s][1], colors[s][2], 0.95);
+            CGContextFillPath(ctx);
+        }
+        CGContextSetRGBStrokeColor(ctx, 1, 1, 1, 0.92);
+        CGContextSetLineWidth(ctx, 1.2 * sc);
+        CGContextStrokeEllipseInRect(ctx, CGRectMake(cx - r, cy - r, r * 2, r * 2));
+    }
+    CGImageRef img = CGBitmapContextCreateImage(ctx);
+    CGContextRelease(ctx);
+    return img;
+}
+
+static BOOL registerNativeFallbackCursor(CGSConnectionID cid, NSString *macId) {
+    if ([macId hasPrefix:@"com.apple.coregraphics.IBeam"]) return registerAppleSystemPDFCursor(cid, macId, @"ibeamvertical");
+    if ([macId isEqualToString:@"com.apple.coregraphics.Move"]) return registerAppleSystemPDFCursor(cid, macId, @"move");
+    if ([macId isEqualToString:@"com.apple.coregraphics.ArrowCtx"]) return registerAppleSystemPDFCursor(cid, macId, @"contextualmenu");
+    if ([macId hasPrefix:@"com.apple.coregraphics.Arrow"]) {
+        CGImageRef i1 = createNativeArrowImage(24), i2 = createNativeArrowImage(48);
+        if (!i1 || !i2) { if (i1) CGImageRelease(i1); if (i2) CGImageRelease(i2); return NO; }
+        const void *ptrs[2] = { i1, i2 };
+        CFArrayRef arr = CFArrayCreate(NULL, ptrs, 2, &kCFTypeArrayCallBacks);
+        int seed = 0;
+        CGError err = pRegCursor(cid, macId.UTF8String, true, true, CGSizeMake(24, 24), CGPointMake(4, 4), 1, 0.0, arr, &seed);
+        CFRelease(arr); CGImageRelease(i1); CGImageRelease(i2);
+        return (err == kCGErrorSuccess);
+    }
+    if ([macId isEqualToString:@"com.apple.coregraphics.Wait"]) {
+        CGImageRef i1 = createNativeWaitStripImage(24), i2 = createNativeWaitStripImage(48);
+        if (!i1 || !i2) { if (i1) CGImageRelease(i1); if (i2) CGImageRelease(i2); return NO; }
+        const void *ptrs[2] = { i1, i2 };
+        CFArrayRef arr = CFArrayCreate(NULL, ptrs, 2, &kCFTypeArrayCallBacks);
+        int seed = 0;
+        CGError err = pRegCursor(cid, macId.UTF8String, true, true, CGSizeMake(24, 24), CGPointMake(12, 12), 8, 0.06, arr, &seed);
+        CFRelease(arr); CGImageRelease(i1); CGImageRelease(i2);
+        return (err == kCGErrorSuccess);
+    }
+    return NO;
+}
+
 @interface SkinManager : NSObject
 @property (nonatomic, strong) NSDictionary *skin;
 @property (nonatomic, copy) NSString *skinDir;
@@ -259,6 +455,27 @@ static NSString *loginSession(void) {
 
 - (NSString *)journalPath {
     return [[self appSupportDir] stringByAppendingPathComponent:@"slots-state.plist"];
+}
+
+- (NSString *)systemDefaultsPath {
+    return [[self appSupportDir] stringByAppendingPathComponent:@"system-defaults.plist"];
+}
+
+- (void)captureSystemDefaultsIfNeeded:(CGSConnectionID)cid {
+    NSString *path = [self systemDefaultsPath];
+    if ([[NSFileManager defaultManager] fileExistsAtPath:path]) return;
+    NSDictionary *arrow = readCursor(cid, @"com.apple.coregraphics.Arrow", YES);
+    if (!looksLikeSystemDefaultSnapshot(@"com.apple.coregraphics.Arrow", arrow)) return;
+    NSMutableDictionary *defaults = [NSMutableDictionary dictionary];
+    for (NSString *name in coreGraphicsCursorNames()) {
+        NSDictionary *snap = [name isEqualToString:@"com.apple.coregraphics.Arrow"] ? arrow : readCursor(cid, name, YES);
+        if (snap && looksLikeSystemDefaultSnapshot(name, snap)) defaults[name] = snap;
+    }
+    if (defaults.count > 0) {
+        NSData *data = [NSPropertyListSerialization dataWithPropertyList:defaults
+            format:NSPropertyListBinaryFormat_v1_0 options:0 error:nil];
+        [data writeToFile:path options:NSDataWritingAtomic error:nil];
+    }
 }
 
 - (NSDictionary *)legacyState {
@@ -309,6 +526,7 @@ static NSString *loginSession(void) {
 }
 
 - (NSInteger)applySize:(NSInteger)size cid:(CGSConnectionID)cid state:(NSDictionary *)state {
+    [self captureSystemDefaultsIfNeeded:cid];
     NSDictionary *previous = state[@"entries"] ?: @{};
     NSMutableDictionary *prepared = [previous mutableCopy], *before = [NSMutableDictionary dictionary];
     NSMutableDictionary *targets = [NSMutableDictionary dictionary];
@@ -467,6 +685,68 @@ static NSString *loginSession(void) {
     }
     close(fd);
     return result;
+}
+
+- (BOOL)resetToSystemDefaults:(NSArray<NSDictionary *> *)allSkins {
+    self.lastStatus = @"无法连接图形会话";
+    CGSConnectionID cid = pMainCid();
+    if (!cid) return NO;
+    NSFileManager *fm = NSFileManager.defaultManager;
+    if (![fm createDirectoryAtPath:self.appSupportDir withIntermediateDirectories:YES attributes:nil error:nil]) return NO;
+    NSString *lock = [self.appSupportDir stringByAppendingPathComponent:@"cursor.lock"];
+    int fd = open(lock.fileSystemRepresentation, O_CREAT|O_RDWR|O_CLOEXEC, 0600);
+    if (fd < 0) return NO;
+    BOOL ok = NO;
+    if (flock(fd, LOCK_EX) == 0) {
+        NSDictionary *savedJournal = [NSDictionary dictionaryWithContentsOfFile:self.journalPath];
+        NSDictionary *journalEntries = ([savedJournal[@"session"] isEqual:loginSession()] && [savedJournal[@"entries"] isKindOfClass:NSDictionary.class])
+            ? savedJournal[@"entries"] : @{};
+        NSDictionary *sysDefaults = [NSDictionary dictionaryWithContentsOfFile:self.systemDefaultsPath];
+
+        // 1. Unregister numeric com.apple.cursor.* slots so WindowServer immediately falls back to built-in macOS cursors
+        NSMutableSet<NSString *> *numericSlots = [NSMutableSet set];
+        for (int i = 0; i <= 45; i++) [numericSlots addObject:[NSString stringWithFormat:@"com.apple.cursor.%d", i]];
+        for (NSDictionary *item in allSkins) {
+            for (NSDictionary *cur in item[@"skin"][@"cursors"]) {
+                for (NSString *mid in cur[@"macIds"]) {
+                    if (![mid hasPrefix:@"com.apple.coregraphics."]) [numericSlots addObject:mid];
+                }
+            }
+        }
+        for (NSString *name in numericSlots) {
+            pRemCursor(cid, name.UTF8String, true);
+        }
+
+        // 2. Restore the 8 com.apple.coregraphics.* slots (*S before legacy Arrow/IBeam aliases)
+        NSInteger coreOK = 0;
+        for (NSString *name in coreGraphicsCursorNames()) {
+            NSDictionary *snap = sysDefaults[name];
+            if (!looksLikeSystemDefaultSnapshot(name, snap)) {
+                NSDictionary *jBase = journalEntries[name][@"base"];
+                snap = looksLikeSystemDefaultSnapshot(name, jBase) ? jBase : nil;
+            }
+            BOOL restoredOne = NO;
+            if (snap) restoredOne = writeCursor(cid, name, snap, nil);
+            if (!restoredOne) restoredOne = registerNativeFallbackCursor(cid, name);
+            if (restoredOne) coreOK++;
+        }
+
+        BOOL agentRemoved = [self setLaunchAtLogin:NO logicalSize:0];
+        [self persistEntries:@{} size:0 legacy:NO];
+        self.isEnabled = NO;
+        if (!agentRemoved || [self isLaunchAgentInstalled]) {
+            self.lastStatus = @"已还原默认指针，但登录启动项移除失败，请重试";
+            ok = NO;
+        } else if (coreOK == (NSInteger)coreGraphicsCursorNames().count) {
+            self.lastStatus = @"已还原为 macOS 默认指针";
+            ok = YES;
+        } else {
+            self.lastStatus = [NSString stringWithFormat:@"已还原默认指针（核心槽 %ld/8）", (long)coreOK];
+            ok = (coreOK > 0);
+        }
+    }
+    close(fd);
+    return ok;
 }
 
 - (NSString *)launchAgentsDir {
@@ -799,7 +1079,7 @@ static NSString *arrowSVGPathForSkin(NSDictionary *skin, NSString *skinDir) {
 @property (nonatomic, strong) NSSlider *sizeSlider;
 @property (nonatomic, strong) NSArray<PillButton *> *presetButtons;
 @property (nonatomic, strong) PillButton *enableBtn;
-@property (nonatomic, strong) PillButton *restoreBtn;
+@property (nonatomic, strong) NSButton *restoreBtn;
 @property (nonatomic, strong) NSButton *loginCheck;
 @property (nonatomic, strong) NSColor *mutedColor;
 @property (nonatomic, strong) NSColor *accentColor;
@@ -1206,26 +1486,21 @@ static NSString *arrowSVGPathForSkin(NSDictionary *skin, NSString *skinDir) {
 
     // 4. Primary Action Buttons
     CGFloat btnW = floor((W - pad * 2 - 14) * 0.5);
-    self.enableBtn = [[PillButton alloc] initWithFrame:NSMakeRect(pad, 60, btnW, 44)];
+    self.enableBtn = [[PillButton alloc] initWithFrame:NSMakeRect(pad, 62, btnW, 40)];
     self.enableBtn.label = self.manager.isEnabled ? @"更新当前皮肤" : @"启用皮肤";
-    self.enableBtn.labelFont = [NSFont systemFontOfSize:14.5 weight:NSFontWeightBold];
+    self.enableBtn.labelFont = [NSFont systemFontOfSize:14 weight:NSFontWeightBold];
     self.enableBtn.fillColor = accent;
     self.enableBtn.textColor = [NSColor whiteColor];
-    self.enableBtn.radius = 12;
+    self.enableBtn.radius = 10;
     self.enableBtn.target = self;
     self.enableBtn.action = @selector(onEnableClicked:);
     [self.detailView addSubview:self.enableBtn];
 
-    self.restoreBtn = [[PillButton alloc] initWithFrame:NSMakeRect(pad + btnW + 14, 60, W - pad * 2 - btnW - 14, 44)];
-    self.restoreBtn.label = @"还原启用前的指针";
-    self.restoreBtn.labelFont = [NSFont systemFontOfSize:13.5 weight:NSFontWeightSemibold];
-    self.restoreBtn.fillColor = [NSColor whiteColor];
-    self.restoreBtn.hoverFillColor = cardBg;
-    self.restoreBtn.textColor = ink;
-    self.restoreBtn.borderColor = border;
-    self.restoreBtn.radius = 12;
-    self.restoreBtn.target = self;
-    self.restoreBtn.action = @selector(onRestoreClicked:);
+    self.restoreBtn = [NSButton buttonWithTitle:@"还原默认皮肤" target:self action:@selector(onRestoreClicked:)];
+    self.restoreBtn.bezelStyle = NSBezelStyleRounded;
+    self.restoreBtn.controlSize = NSControlSizeLarge;
+    self.restoreBtn.font = [NSFont systemFontOfSize:13.5 weight:NSFontWeightMedium];
+    self.restoreBtn.frame = NSMakeRect(pad + btnW + 14, 62, W - pad * 2 - btnW - 14, 40);
     [self.detailView addSubview:self.restoreBtn];
 
     // 5. Footer
@@ -1344,13 +1619,13 @@ static NSString *arrowSVGPathForSkin(NSDictionary *skin, NSString *skinDir) {
 
 - (void)onRestoreClicked:(id)sender {
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(applyNow) object:nil];
-    NSInteger n = [self.manager changeCursorsAtSize:0 restore:YES];
-    if (n >= 0) [[NSCursor arrowCursor] set];
+    BOOL ok = [self.manager resetToSystemDefaults:self.skins];
+    if (ok) [[NSCursor arrowCursor] set];
     self.loginCheck.state = [self.manager isLaunchAgentInstalled] ? NSControlStateValueOn : NSControlStateValueOff;
     self.enableBtn.label = self.manager.isEnabled ? @"更新当前皮肤" : @"启用皮肤";
     [self.enableBtn setNeedsDisplay:YES];
     self.statusLabel.stringValue = self.manager.lastStatus;
-    self.statusLabel.textColor = n >= 0 ? self.mutedColor : colorFromHex(@"#E05A4E", 1.0);
+    self.statusLabel.textColor = ok ? self.mutedColor : colorFromHex(@"#E05A4E", 1.0);
     [self refreshSidebar];
 }
 
