@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Render all 15 cursor SVGs of ANY skin (driven by skins/<skin-id>/skin.json) into a 5x3 verification sheet."""
-import json, os, subprocess, sys, tempfile
+import argparse, json, os, subprocess, sys, tempfile
+from tool_utils import ensure_helper, list_skin_ids
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SVG2PNG = os.path.join(ROOT, "tools", "svg2png")
 
 
 def build_sheet(skin_id="fang-black-cat"):
+    ensure_helper("svg2png")
     skin_dir = os.path.join(ROOT, "skins", skin_id)
     with open(os.path.join(skin_dir, "skin.json"), "r", encoding="utf-8") as f:
         skin = json.load(f)
@@ -69,4 +71,10 @@ def build_sheet(skin_id="fang-black-cat"):
 
 
 if __name__ == "__main__":
-    build_sheet(sys.argv[1] if len(sys.argv) > 1 else "fang-black-cat")
+    ap = argparse.ArgumentParser()
+    group = ap.add_mutually_exclusive_group(required=True)
+    group.add_argument("skin_id", nargs="?")
+    group.add_argument("--all", action="store_true")
+    args = ap.parse_args()
+    for skin_id in list_skin_ids() if args.all else [args.skin_id]:
+        build_sheet(skin_id)

@@ -280,10 +280,11 @@
 <div class="wrap">
   <header>
     <div class="title-group">
-      <h1 id="skinTitle">尖牙黑猫 · 15 态指针交互验收台</h1>
-      <p id="skinSub">黑身 · 红耳 · 半眯眼 · 不肯松口 — 将鼠标移入任意卡片或下方桌面场景，实时测试指针大小与热区精度</p>
+      <h1 id="skinTitle">指针皮肤 · 15 态交互验收台</h1>
+      <p id="skinSub">将鼠标移入卡片或桌面场景，测试指针大小与热区精度</p>
     </div>
     <div class="controls">
+      <label>选择皮肤 <select id="skinSelect"><option value="fang-black-cat">fang-black-cat</option><option value="xiao-zhui">xiao-zhui</option></select></label>
       <label>
         指针尺寸：<strong id="sizeVal">44px</strong>
         <input id="sizeRange" type="range" min="28" max="72" step="4" value="44" />
@@ -316,7 +317,7 @@
     </div>
 
     <div class="scene">
-      <h3>Slide 6 · Word 文字输入（实测工字杠与猫爪空隙）</h3>
+      <h3>Slide 6 · Word 文字输入（实测文字输入指针）</h3>
       <div class="word-paper" data-cur="arrow">
         <textarea class="word-editor" data-cur="ibeam">工作日记
 今天也要认真生活。
@@ -353,13 +354,18 @@
 <script>
 const params = new URLSearchParams(location.search);
 const SKIN_ID = params.get('skin') || 'fang-black-cat';
+const select = document.getElementById('skinSelect');
+if (![...select.options].some(option => option.value === SKIN_ID)) select.add(new Option(SKIN_ID, SKIN_ID));
+select.value = SKIN_ID;
+select.addEventListener('change', () => { const url = new URL(location.href); url.searchParams.set('skin', select.value); location.href = url; });
 const SKIN_BASE = `../skins/${SKIN_ID}`;
 
 let skinData = null;
 let svgCache = {};
 let cursorUrlCache = {};
 let curSize = 44;
-let animTick = 0;
+const animStarted = performance.now();
+const frameIndex = c => Math.floor((performance.now() - animStarted) / (c.frameDurationMs || 200)) % c.frames.length;
 
 async function loadText(url) {
   const res = await fetch(url);
@@ -382,7 +388,7 @@ function applyAllCursors() {
   if (!skinData) return;
   const map = {};
   for (const c of skinData.cursors) {
-    const key = c.frames ? c.frames[animTick % c.frames.length] : c.file;
+    const key = c.frames ? c.frames[frameIndex(c)] : c.file;
     const svg = svgCache[key];
     if (!svg) continue;
     map[c.id] = makeSvgCursorCSS(svg, curSize, c.hotspot, 'auto');
@@ -398,7 +404,7 @@ function applyAllCursors() {
     if (!c.frames) continue;
     const img = document.getElementById(`thumb-${c.id}`);
     if (img) {
-      const fr = c.frames[animTick % c.frames.length];
+      const fr = c.frames[frameIndex(c)];
       img.src = `${SKIN_BASE}/svg/${fr}.svg`;
     }
   }
@@ -461,10 +467,13 @@ async function init() {
   }).join('');
 
   applyAllCursors();
-  setInterval(() => {
-    animTick = (animTick + 1) % 4;
-    applyAllCursors();
-  }, 200);
+  let lastFrames = "";
+  function animate() {
+    const frames = skinData.cursors.filter(c => c.frames?.length).map(frameIndex).join(",");
+    if (frames !== lastFrames) { lastFrames = frames; applyAllCursors(); }
+    requestAnimationFrame(animate);
+  }
+  requestAnimationFrame(animate);
 }
 
 // Controls

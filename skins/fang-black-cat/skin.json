@@ -219,5 +219,21 @@
         "com.apple.coregraphics.ArrowCtx"
       ]
     }
-  ]
+  ],
+  "showcase": {
+    "slide2Title": "还是那只小尖牙",
+    "slide2Cap1": "正面互动",
+    "slide2Cap2": "伏身姿态",
+    "slide2Cap3": "咬住箭头，脚踩箭杆",
+    "slide2Cap4": "侧卧伸爪，留出空隙",
+    "slide4Title": "盯着字，也给字让路",
+    "slide4Sub": "文字输入 · 细轴与猫爪之间保留空隙",
+    "slide4Foot": "侧脸枕爪，肉垫朝外。",
+    "slide5Title": "选文件，咬着就走",
+    "slide5Cap": "咬牢不松口",
+    "slide6Title": "移到文字边，它侧卧伸爪",
+    "slide6Cap": "伏低盯住字",
+    "slide7Title": "拉宽窗口，双爪扒牢",
+    "slide7Cap": "伏身抓箭"
+  }
 }
